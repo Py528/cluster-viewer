@@ -1,7 +1,7 @@
 """Tasks 8-13: Streamlit explorer app.
 
-Filters (AND-combined), map with selection, Gallery tab.
-Later tasks add the radius tool, toggles, Path/Charts/Edit tabs, download.
+Filters (AND-combined), map with selection, Gallery tab, radius tool.
+Later tasks add toggles, Path/Charts/Edit tabs, download.
 """
 import os
 
@@ -47,7 +47,16 @@ def sidebar(df):
     color_by = st.sidebar.selectbox("Color map by",
                                     ["cluster", "drone_type", "position", "size",
                                      "color", "category"], key="color_by")
-    return sel, b_range, s_range, color_by
+
+    st.sidebar.header("Radius tool")
+    clusters = sorted(int(c) for c in df["cluster"].unique() if c != -1)
+    anchor = st.sidebar.selectbox("Anchor", ["none", "current selection"] + clusters,
+                                  key="radius_anchor")
+    threshold = st.sidebar.slider("Similarity threshold", 0.0, 1.0, 0.7,
+                                  key="radius_threshold")
+    mode = st.sidebar.radio("Mode", ["keep inside", "remove inside"],
+                            key="radius_mode")
+    return sel, b_range, s_range, color_by, anchor, threshold, mode
 
 
 def apply_filters(df, sel, b_range, s_range):
@@ -58,6 +67,32 @@ def apply_filters(df, sel, b_range, s_range):
     view = view[view["brightness"].between(b_range[0], b_range[1])]
     view = view[view["sharpness"].between(s_range[0], s_range[1])]
     return view
+
+
+def apply_radius(view, df, emb, anchor, threshold, mode, selected):
+    """Radius filter. Similarity is computed on ALL objects, then applied.
+
+    Returns (view, inside_count or None). Anchor 'current selection' with
+    nothing selected skips the filter (override 4).
+    """
+    if anchor == "none":
+        return view, None
+    if anchor == "current selection":
+        if not selected:
+            return view, None
+        anchor_ids = list(selected)
+    else:
+        anchor_ids = df.index[df["cluster"] == anchor].tolist()
+        if not anchor_ids:
+            return view, None
+    sim = similarity_to(emb, anchor_ids)
+    inside_ids = set(df.index[sim >= threshold].tolist())
+    n_inside = len(inside_ids)
+    if mode == "keep inside":
+        view = view[view.index.isin(inside_ids)]
+    else:
+        view = view[~view.index.isin(inside_ids)]
+    return view, n_inside
 
 
 def full_image_with_box(row, images_dir="data/images"):
@@ -102,12 +137,20 @@ def main():
 
     df = load_objects()
     emb = load_embeddings()
-    sel, b_range, s_range, color_by = sidebar(df)
+    sel, b_range, s_range, color_by, anchor, threshold, mode = sidebar(df)
     view = apply_filters(df, sel, b_range, s_range)
+
+    selected = st.session_state.get("selected", [])
+    view, n_inside = apply_radius(view, df, emb, anchor, threshold, mode, selected)
 
     st.write(f"shown: {len(view)} / {len(df)} | "
              f"clusters: {view['cluster'].nunique()} | "
              f"outliers: {int((view['cluster'] == -1).sum())}")
+    if anchor == "current selection" and not selected:
+        st.info("Radius anchor is 'current selection' but nothing is selected; "
+                "radius filter skipped.")
+    if n_inside is not None:
+        st.write(f"{n_inside} objects are inside the radius")
 
     fig = scatter_fig(view, color_by)
     event = st.plotly_chart(fig, on_select="rerun", key="map",
@@ -119,7 +162,6 @@ def main():
     if st.button("Clear selection"):
         st.session_state["selected"] = []
 
-    selected = st.session_state.get("selected", [])
     st.write(f"selected: {len(selected)} objects")
 
     tab_gallery, = st.tabs(["Gallery"])

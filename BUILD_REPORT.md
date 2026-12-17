@@ -163,3 +163,19 @@
   page selectbox present. 6/row, 60/page pagination in code.
 - also replaced deprecated use_container_width with width="stretch" (streamlit
   1.68 deprecation warning), rechecked clean.
+
+## Task 11 - app.py radius tool
+- status: PASS
+- command: AppTest script (anchor=cluster 0, thresholds 0.5/0.9, modes, empty selection)
+- output:
+  ```
+  inside at 0.5: 200, at 0.9: 141
+  keep: shown: 141 / 200 | clusters: 4 | outliers: 0
+  remove: shown: 59 / 200 | clusters: 4 | outliers: 0
+  info: ["Radius anchor is 'current selection' but nothing is selected; radius filter skipped."]
+  TASK11 CHECK PASSED
+  ```
+- check: higher threshold -> fewer inside (200 -> 141); keep/remove modes give
+  complementary shown counts; similarity computed on ALL objects then filtered.
+- override 4: anchor "current selection" with nothing selected -> filter skipped
+  and an info message shown (verified).
