@@ -1,0 +1,89 @@
+# Drone Dataset Explorer (v2)
+
+Interactive explorer for the drone detection dataset: a 2D embedding map
+(UMAP) with lasso/box selection, cluster tools, a thumbnail gallery, attribute
+charts, embedding-graph path analysis, an in-app correction (edit) workflow and
+COCO/CSV export.
+
+`app_v2.py` is the current UI. `app.py` is the legacy single-file version
+(port 8501) and is not maintained.
+
+## Quick start
+
+```zsh
+cd drone_explorer
+../.venv/bin/streamlit run app_v2.py --server.port 8502
+```
+
+Open http://localhost:8502. If `data/` artifacts are missing, the app shows a
+clearly-labeled **placeholder dataset** so every view stays browsable — run the
+pipeline (below) for the real data.
+
+Note: `data/` is git-ignored. A fresh clone on another machine starts in
+placeholder mode until you copy the artifacts over or run the pipeline there.
+
+## Pipeline
+
+One command runs all steps, logging to `pipeline.log` and writing a
+`pipeline.done` sentinel:
+
+```zsh
+./run_pipeline.sh
+```
+
+| Step | What it does | Output |
+| --- | --- | --- |
+| `step1_extract.py` | Reads COCO masks, builds context + masked crops, writes the object table | `data/objects.parquet`, `data/crops/` |
+| `step2_attributes.py` | Color, brightness, sharpness, position, drone type per object | columns added to `objects.parquet` |
+| `step3_embed.py` | DINOv2 embeddings of the masked crops (cuda/mps/cpu) | `data/embeddings.npy` |
+| `step4_cluster.py` | UMAP 2D projection + HDBSCAN clustering | `cluster`, `x`, `y` columns |
+
+Row `i` of `embeddings.npy` is object `id i`. Do **not** re-run step1 casually:
+it drops the step2–4 columns, and a full re-run can shift ids.
+
+## Configuration
+
+- `super_config.json` — runtime knobs (map, filters, radius, gallery, charts,
+  analysis, palette). Edit any value and it applies on the next interaction;
+  missing keys, wrong types and malformed JSON all fall back to defaults, so
+  the app never breaks from a bad edit. Keys starting with `_` are ignored.
+- `data/corrections.csv` — created on demand by the Edit tab; never deleted.
+  Corrections are applied on load and excluded objects are hidden by default
+  (sidebar toggle to show them).
+
+## Testing
+
+```zsh
+../.venv/bin/python tests/test_v2_components.py   # pure units + AppTest smoke
+../.venv/bin/python tests/test_super_config.py    # config merge robustness
+/tmp/pwenv/bin/python tests/browser_regression.py # Playwright map suite (needs the app running on 8502)
+```
+
+The browser suite needs a playwright-enabled interpreter with system Chrome and
+the server already running (`../.venv/bin/streamlit run app_v2.py --server.port 8502 --server.headless true`).
+
+## Suggested demo script (~2 min)
+
+1. **Filters** — sidebar: narrow `drone_type` / cluster, show the Shown counter move.
+2. **Lasso** — draw a loop on the map → "N selected" caption; Gallery follows.
+3. **Centroid** — enable the cluster circle (sidebar), click the × centroid → whole cluster selected. (If the × is hard to hit, the sidebar Cluster filter does the same scoping reliably.)
+4. **Edit** — select a few objects, Edit tab: correct an attribute or exclude; undo stack works (LIFO).
+5. **Export** — sidebar: Download shown CSV / COCO JSON.
+6. **Extras** — toggles: custom k-means clustering, auto-spread, radius keep/remove filter.
+
+## Known limitations
+
+- Escape does not clear the selection (Streamlit blocks page-level key events);
+  use the **Clear selection** button.
+- Legend double-click only hides traces in the chart; the sidebar **Cluster**
+  filter is what scopes every view.
+- Overview / Path / Problems tabs are dataset-wide summaries by design, not
+  scoped to the current filters.
+- Radius circles, spread and custom clustering are default-off toggles.
+
+## Branches
+
+- `master` — the 2D map (this UI, as described above).
+- `3d` — master + a 3D embedding map (PCA-3D) with a freehand lasso implemented
+  as a custom Streamlit component (`v2/components/lasso3d`). Not merged; demo
+  from `master` unless 3D is specifically requested.

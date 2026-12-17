@@ -1,4 +1,4 @@
-"""Pure geometry: rings, extents, zoom steps. No streamlit, no I/O.
+"""Pure geometry: extents, zoom steps. No streamlit, no I/O.
 
 Every function takes plain arrays/tuples and returns plain values, so each
 is unit-testable in isolation. Depends on: numpy only.
@@ -6,20 +6,6 @@ is unit-testable in isolation. Depends on: numpy only.
 from __future__ import annotations
 
 import numpy as np
-
-
-def anchor_ring_spec(df, anchor_ids, inside_mask) -> tuple[float, float, float] | None:
-    """Ring around the anchor centroid enclosing every inside object."""
-    anchor_xy = df.loc[df["id"].isin(anchor_ids), ["x", "y"]]
-    if anchor_xy.empty:
-        return None
-    cx, cy = float(anchor_xy["x"].mean()), float(anchor_xy["y"].mean())
-    inside_xy = df[inside_mask][["x", "y"]]
-    if inside_xy.empty:
-        return None
-    r = float(np.hypot(inside_xy["x"].to_numpy() - cx,
-                       inside_xy["y"].to_numpy() - cy).max())
-    return (cx, cy, r) if r > 1e-9 else None
 
 
 def full_extent(xs, ys, pad_frac: float) -> tuple[tuple, tuple]:

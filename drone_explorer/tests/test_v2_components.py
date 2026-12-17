@@ -310,14 +310,6 @@ check("path_between unreachable is []", analysis.path_between(_c, 0, 30) == [])
 check("cluster_anchor is a member",
       analysis.cluster_anchor(_c, tuple(range(15, 30))) in range(15, 30))
 
-# geometry.anchor_ring_spec (pure): r = max inside distance to centroid
-_gdf = pd.DataFrame({"id": [0, 1, 2, 3], "x": [0.0, 2.0, 1.0, 1.0],
-                     "y": [0.0, 0.0, 1.0, -1.0]})
-_spec = geometry.anchor_ring_spec(_gdf, (0, 1), [True, True, True, True])
-check("anchor_ring_spec centroid+radius",
-      _spec is not None and abs(_spec[0] - 1.0) < 1e-6 and abs(_spec[1] - 0.0) < 1e-6
-      and abs(_spec[2] - 1.0) < 1e-6, _spec)
-
 _ids, _cls = selection.decode_points([
     {"customdata": [5, "centroid"]}, {"customdata": [3, "x", "c"]},
     {"customdata": None}])
