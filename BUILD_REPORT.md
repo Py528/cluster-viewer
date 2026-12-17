@@ -179,3 +179,19 @@
   complementary shown counts; similarity computed on ALL objects then filtered.
 - override 4: anchor "current selection" with nothing selected -> filter skipped
   and an info message shown (verified).
+
+## Task 12 - app.py outliers, bridges, path
+- status: PASS
+- command: AppTest script (checkboxes, path selectboxes)
+- output:
+  ```
+  only outliers: shown: 0 / 200 | clusters: 0 | outliers: 0
+  only bridges: shown: 17 / 200 | clusters: 4 | outliers: 0
+  path: ['path: 8 objects, cluster 0 -> 1']
+  total images rendered: 68 (gallery 60 + path 8)
+  TASK12 CHECK PASSED
+  ```
+- check: only-outliers shows 0 (fake data has none) without crashing; only-bridges
+  shows 17 (matches analysis.bridge_ids); path renders a chain of 8 thumbnails;
+  same-cluster pick shows "Pick two different clusters." Bridges/similarity
+  computed on ALL objects, then filtered for display.

@@ -1,7 +1,8 @@
 """Tasks 8-13: Streamlit explorer app.
 
-Filters (AND-combined), map with selection, Gallery tab, radius tool.
-Later tasks add toggles, Path/Charts/Edit tabs, download.
+Filters (AND-combined), map with selection, Gallery, radius tool,
+outliers/bridges toggles, Path tab.
+Later tasks add Charts/Edit tabs and download.
 """
 import os
 
@@ -11,7 +12,7 @@ import plotly.express as px
 import streamlit as st
 from PIL import Image, ImageDraw
 
-from analysis import similarity_to
+from analysis import similarity_to, bridge_ids, path_between
 
 
 @st.cache_data
@@ -22,6 +23,11 @@ def load_objects():
 @st.cache_data
 def load_embeddings():
     return np.load("data/embeddings.npy")
+
+
+@st.cache_data
+def compute_bridges(emb, clusters):
+    return bridge_ids(emb, clusters)
 
 
 def scatter_fig(view, color_by):
@@ -56,7 +62,11 @@ def sidebar(df):
                                   key="radius_threshold")
     mode = st.sidebar.radio("Mode", ["keep inside", "remove inside"],
                             key="radius_mode")
-    return sel, b_range, s_range, color_by, anchor, threshold, mode
+
+    only_outliers = st.sidebar.checkbox("Only outliers", key="t_outliers")
+    only_bridges = st.sidebar.checkbox("Only bridges", key="t_bridges")
+    return (sel, b_range, s_range, color_by, anchor, threshold, mode,
+            only_outliers, only_bridges)
 
 
 def apply_filters(df, sel, b_range, s_range):
@@ -103,6 +113,21 @@ def full_image_with_box(row, images_dir="data/images"):
     return img
 
 
+def thumbnail_row(tab_df, emb, anchor_ids, key):
+    """6 per row thumbnails with captions (used by Gallery and Path)."""
+    sim = None
+    if anchor_ids is not None and len(anchor_ids) > 0:
+        sim = similarity_to(emb, anchor_ids)
+    for i in range(0, len(tab_df), 6):
+        cols = st.columns(6)
+        for col, (_, r) in zip(cols, tab_df.iloc[i:i + 6].iterrows()):
+            sim_txt = f" | sim {sim[int(r['id'])]:.3f}" if sim is not None else ""
+            col.image(r["masked_path"],
+                      caption=(f"id {int(r['id'])} | {r['drone_type']} | "
+                               f"cluster {int(r['cluster'])}{sim_txt}"),
+                      width="stretch")
+
+
 def gallery(tab_df, emb, anchor_ids):
     mode = st.radio("crop", ["context crop", "masked crop", "full image with box"],
                     horizontal=True, key="gallery_mode")
@@ -115,10 +140,9 @@ def gallery(tab_df, emb, anchor_ids):
     if anchor_ids is not None and len(anchor_ids) > 0:
         sim = similarity_to(emb, anchor_ids)
 
-    rows = [chunk.iloc[i:i + per_row] for i in range(0, len(chunk), per_row)]
-    for row_group in rows:
+    for i in range(0, len(chunk), per_row):
         cols = st.columns(per_row)
-        for col, (_, r) in zip(cols, row_group.iterrows()):
+        for col, (_, r) in zip(cols, chunk.iloc[i:i + per_row].iterrows()):
             if mode == "context crop":
                 img = r["context_path"]
             elif mode == "masked crop":
@@ -131,17 +155,45 @@ def gallery(tab_df, emb, anchor_ids):
                       width="stretch")
 
 
+def path_tab(df, emb):
+    clusters = sorted(df["cluster"].unique().tolist())
+    c_a = st.selectbox("cluster A", clusters, key="path_a")
+    c_b = st.selectbox("cluster B", clusters, key="path_b")
+    if c_a == c_b:
+        st.write("Pick two different clusters.")
+        return
+    ids_a = df.index[df["cluster"] == c_a].tolist()
+    ids_b = df.index[df["cluster"] == c_b].tolist()
+    sim_a = similarity_to(emb, ids_a)
+    sim_b = similarity_to(emb, ids_b)
+    start = int(ids_a[int(np.argmax(sim_a[ids_a]))])
+    end = int(ids_b[int(np.argmax(sim_b[ids_b]))])
+    path = path_between(emb, start, end)
+    if not path:
+        st.write("no path found")
+        return
+    st.write(f"path: {len(path)} objects, cluster {c_a} -> {c_b}")
+    thumbnail_row(df.loc[path], emb, None, "path")
+
+
 def main():
     st.set_page_config(layout="wide")
     st.title("Drone Dataset Explorer")
 
     df = load_objects()
     emb = load_embeddings()
-    sel, b_range, s_range, color_by, anchor, threshold, mode = sidebar(df)
+    (sel, b_range, s_range, color_by, anchor, threshold, mode,
+     only_outliers, only_bridges) = sidebar(df)
     view = apply_filters(df, sel, b_range, s_range)
 
     selected = st.session_state.get("selected", [])
     view, n_inside = apply_radius(view, df, emb, anchor, threshold, mode, selected)
+
+    bridges = set(compute_bridges(emb, df["cluster"].values))
+    if only_outliers:
+        view = view[view["cluster"] == -1]
+    if only_bridges:
+        view = view[view.index.isin(bridges)]
 
     st.write(f"shown: {len(view)} / {len(df)} | "
              f"clusters: {view['cluster'].nunique()} | "
@@ -164,10 +216,12 @@ def main():
 
     st.write(f"selected: {len(selected)} objects")
 
-    tab_gallery, = st.tabs(["Gallery"])
+    tab_gallery, tab_path = st.tabs(["Gallery", "Path"])
     with tab_gallery:
         gallery_df = df[df["id"].isin(selected)] if selected else view
         gallery(gallery_df, emb, selected if selected else None)
+    with tab_path:
+        path_tab(df, emb)
 
 
 if __name__ == "__main__":
