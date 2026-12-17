@@ -62,6 +62,7 @@ def main():
         area_px = int(mask.sum())
         rows.append({
             "id": oid,
+            "ann_id": int(ann["id"]),  # COCO annotation id -> mask lookup
             "image_file": info["file_name"],
             "category": name,
             "bbox_x": int(ann["bbox"][0]),
@@ -75,7 +76,7 @@ def main():
             "masked_path": masked_path,
         })
 
-    df = pd.DataFrame(rows, columns=["id", "image_file", "category",
+    df = pd.DataFrame(rows, columns=["id", "ann_id", "image_file", "category",
                                      "bbox_x", "bbox_y", "bbox_w", "bbox_h",
                                      "area_px", "area_frac", "size",
                                      "context_path", "masked_path"])

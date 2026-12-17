@@ -122,6 +122,21 @@ check("overview closest first = id 2", int(nearest[0]) == 2, nearest.tolist())
 check("overview closest count <= 8", len(nearest) <= 8, len(nearest))
 check("overview closest returns member ids", set(nearest.tolist()) <= {0, 1, 2, 3})
 
+# ---------------------------------------------------------------- masks / thumbs
+print("masks/thumbs:")
+from v2 import masks, thumbs  # noqa: E402
+
+check("polygon_for ann_id=1 is a polygon",
+      isinstance(masks.polygon_for(pd.Series({"ann_id": 1})), list))
+check("polygon_for missing ann_id -> None",
+      masks.polygon_for(pd.Series({"ann_id": 999999})) is None)
+check("polygon_for no ann_id -> None", masks.polygon_for(pd.Series({"id": 0})) is None)
+check("polygon_for NaN ann_id -> None",
+      masks.polygon_for(pd.Series({"ann_id": float("nan")})) is None)
+_r0 = pd.read_parquet(ROOT / "data" / "objects.parquet").iloc[0]
+_img = thumbs.get_thumb(_r0, "full_mask")
+check("thumbs full_mask returns an image", _img is not None and _img.size[0] > 0)
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
@@ -138,6 +153,10 @@ if not at.exception:
     check("overview tab present",
           any(t.label == "Overview" for t in at.tabs),
           [t.label for t in at.tabs])
+    check("gallery inspector present",
+          any(s.label == "Inspect object (full image + mask outline)"
+              for s in at.selectbox),
+          [s.label for s in at.selectbox])
     check("area filters present",
           {n.label for n in at.number_input} >= {"Min area (mask px / image px)",
                                                  "Max area (mask px / image px)"})

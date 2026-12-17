@@ -60,6 +60,17 @@ def render(shown: pd.DataFrame, sims: np.ndarray | None,
                    "Clear the selection to see all shown objects.")
     else:
         st.caption("No selection — showing all objects that pass the filters.")
+
+    # Inspector: pick an object -> full image with its COCO mask outline.
+    ids = source["id"].tolist()
+    default_idx = 0
+    if sel_count and selected_ids[0] in ids:
+        default_idx = ids.index(selected_ids[0])
+    insp_id = st.selectbox("Inspect object (full image + mask outline)", ids,
+                           index=default_idx, format_func=lambda v: f"id {v}")
+    insp_row = source[source["id"] == insp_id].iloc[0]
+    st.image(thumbs.get_thumb(insp_row, "full_mask"), use_container_width=True)
+
     crop_mode = st.radio("Crop view", list(GALLERY_MODES), horizontal=True)
     mode = GALLERY_MODES[crop_mode]
     n_pages = (len(source) + cfg().gallery.per_page - 1) // cfg().gallery.per_page

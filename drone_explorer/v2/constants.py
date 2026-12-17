@@ -9,6 +9,7 @@ IMAGES_DIR = DATA_DIR / "images"
 OBJECTS_PARQUET = DATA_DIR / "objects.parquet"
 EMBEDDINGS_NPY = DATA_DIR / "embeddings.npy"
 CORRECTIONS_CSV = DATA_DIR / "corrections.csv"
+ANNOTATIONS_JSON = DATA_DIR / "annotations.json"
 
 GALLERY_PER_PAGE = 60
 GALLERY_COLS = 6
@@ -33,4 +34,5 @@ EDITABLE_COLS = {
     "color": ["black", "white", "gray", "red", "orange", "yellow", "green", "blue", "purple"],
 }
 GALLERY_MODES = {"context crop": "context", "masked crop": "masked",
-                 "full image with box": "full"}
+                 "full image with box": "full",
+                 "full image with mask outline": "full_mask"}
