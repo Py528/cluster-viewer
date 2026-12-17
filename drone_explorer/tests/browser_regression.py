@@ -2,10 +2,11 @@
 
 Verifies the whole map contract at once — a change to any one of these must
 not break the others:
-  1. Zoom in / Zoom out / Reset buttons change and restore axis ranges.
-  2. Scroll wheel zooms (plotly scrollZoom config).
-  3. Lasso selection updates the selection caption (gallery follows).
-  4. Clear selection empties it and rebuilds the chart.
+  1. 3D lasso (custom component): draw a loop -> selection caption; clear.
+  2. Zoom in / Zoom out / Reset buttons change and restore axis ranges.
+  3. Scroll wheel zooms (plotly scrollZoom config).
+  4. Lasso selection updates the selection caption (gallery follows).
+  5. Clear selection empties it and rebuilds the chart.
 
 Run with a playwright-enabled interpreter (system Chrome):
     /tmp/pwenv/bin/python tests/browser_regression.py
@@ -61,9 +62,56 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     page.goto(URL)
-    page.wait_for_selector(".js-plotly-plot", timeout=90_000)
-    # zoom/radius/spread are 2D controls: switch off the 3D map first (3D has
-    # no xaxis, so the range wait below must run after the toggle).
+    page.wait_for_selector("iframe", state="attached", timeout=90_000)
+
+    # --- 3D lasso (custom component, default view) ---
+    fr = None
+    for _ in range(60):
+        for f in page.frames:
+            try:
+                if f.locator("#btn-lasso").count():
+                    fr = f
+                    break
+            except Exception:
+                pass
+        if fr:
+            break
+        page.wait_for_timeout(500)
+    check("3D lasso component frame mounted", fr is not None)
+    if fr:
+        scene_ok = fr.wait_for_function("""() => {
+            const gd = document.getElementById('plot');
+            const fl = gd && gd._fullLayout;
+            return !!(fl && fl.scene && fl.scene._scene &&
+                      fl.scene._scene.glplot &&
+                      fl.scene._scene.glplot.cameraParams);
+        }""", timeout=60_000)
+        check("3D scene camera ready", scene_ok)
+        fr.locator("#btn-lasso").click()
+        page.wait_for_timeout(500)
+        ibox = page.locator("iframe").first.bounding_box()
+        cx = ibox["x"] + ibox["width"] / 2
+        cy = ibox["y"] + ibox["height"] / 2
+        r = min(ibox["width"], ibox["height"]) * 0.3
+        page.mouse.move(cx - r, cy - r)
+        page.mouse.down()
+        for dx, dy in [(2 * r, 0), (2 * r, 2 * r), (0, 2 * r), (-2 * r, 0)]:
+            cx += dx
+            cy += dy
+            page.mouse.move(cx, cy, steps=5)
+        page.mouse.up()
+        page.wait_for_timeout(6000)
+        cap3d = selected_caption(page)
+        check("3D lasso produces selection caption", cap3d is not None, cap3d)
+        if cap3d:
+            click_visible(page, "Clear selection")
+            page.wait_for_timeout(5000)
+            check("3D clear selection removes caption",
+                  selected_caption(page) is None, selected_caption(page))
+
+    # zoom/radius/spread are 2D controls: switch off the 3D map first (in 3D
+    # the map lives in the component iframe, so there is no visible plotly in
+    # the main frame until the toggle).
     page.get_by_text("3D map").first.click()
     page.wait_for_timeout(2500)
     page.wait_for_function("""() => {

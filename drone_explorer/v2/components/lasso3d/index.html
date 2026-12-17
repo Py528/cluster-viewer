@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: transparent; }
+  #wrap { position: relative; width: 100%; height: 620px; }
+  #plot { width: 100%; height: 100%; }
+  #btn-lasso { position: absolute; top: 8px; right: 8px; z-index: 5;
+    background: #222; color: #eee; border: 1px solid #555; border-radius: 4px;
+    padding: 4px 10px; cursor: pointer; }
+  #btn-lasso.active { background: #ff5533; border-color: #ff5533; }
+  #lasso-svg { position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; display: none; z-index: 4; }
+  #lasso-svg.active { pointer-events: all; }
+  #lasso-path { fill: rgba(255,85,51,.15); stroke: #ff5533; stroke-width: 1.5;
+    stroke-dasharray: 5 3; }
+  #lasso-tip { position: absolute; top: 8px; left: 8px; z-index: 5; display: none;
+    background: rgba(0,0,0,.7); color: #fff; padding: 4px 8px; border-radius: 4px;
+    font: 12px sans-serif; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="plot"></div>
+  <button id="btn-lasso">lasso</button>
+  <svg id="lasso-svg" xmlns="http://www.w3.org/2000/svg">
+    <rect id="lasso-hitrect" x="0" y="0" width="100%" height="100%" fill="transparent"/>
+    <path id="lasso-path" d=""/>
+  </svg>
+  <div id="lasso-tip">Draw a lasso around points — release to select.</div>
+</div>
+<script src="bundle.js"></script>
+</body>
+</html>

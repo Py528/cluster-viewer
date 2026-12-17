@@ -17,6 +17,11 @@ the browser suite in tests/):
     point_index/curve_number — px.scatter emits one trace per color category.
     Empty selection reports are NOT mirrored back (widget remounts report
     empty); clearing happens via the key-bumped "Clear selection" button.
+  * 3D map: custom Streamlit component (v2/lasso3d wrapper +
+    v2/components/lasso3d) with a freehand lasso — every point is projected
+    through Plotly's camera matrices and ray-cast point-in-polygon (the
+    FiftyOne live_3d technique); selected ids come back over the component
+    return channel.
   * Map zoom: scroll wheel (plotly config) + Zoom in/out/Reset buttons whose
     range lives in v2.state and is applied to the figure axes (v2.mapfig).
   * Radius tool: pick a cluster -> an × marks its 2D centroid and one circle
@@ -40,8 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import streamlit as st
 
-from v2 import (clustering, coords, data, export, filters, layout, mapfig,
-                radius, selection, state, zoom)
+from v2 import (clustering, coords, data, export, filters, lasso3d, layout,
+                mapfig, radius, selection, state, zoom)
 from v2.config import cfg
 from v2.tabs import charts, edit, gallery, overview, pathtab, problems
 
@@ -152,7 +157,14 @@ if len(map_df) == 0:
             "the radius tool.")
 else:
     if use_3d:
-        fig = mapfig.build_map_figure_3d(map_df, color_by)
+        # 3D map = custom component with a freehand lasso (Plotly has no 3D
+        # lasso). It returns the ids enclosed by the last drawn loop; the key
+        # carries the map key seed so Clear selection remounts (and clears
+        # the drawn loop) just like the 2D chart.
+        picked = lasso3d.render(map_df, color_by, key=state.chart_key())
+        if picked:
+            state.set_selection(picked)
+            sel_count = len(picked)
     else:
         view = state.get_view()
         fig = mapfig.build_map_figure(
@@ -160,34 +172,36 @@ else:
             x_range=view["x"], y_range=view["y"],
             circles=radius_res.circles,
         )
-    event = st.plotly_chart(
-        fig, use_container_width=True, key=state.chart_key(),
-        on_select="rerun", selection_mode=("points", "box", "lasso"),
-        config={"scrollZoom": True},  # wheel zoom; passes through untouched
-    )
-    sel_ev = event.selection if event is not None else None
-    # Do NOT mirror an empty selection back: the chart widget id is hashed
-    # from the figure spec, so any spec change (filters, zoom, rings)
-    # remounts the widget and reports an empty selection — that is not a
-    # user deselect. Clearing is done via the "Clear selection" button only.
-    if sel_ev and sel_ev.points:
-        picked, clusters = selection.decode_points(sel_ev.points)
-        # A centroid × click selects the whole cluster it belongs to.
-        if clusters:
-            picked = sorted(set(picked) | set(
-                df_all[df_all["cluster"].isin(clusters)]["id"].tolist()))
-        if picked:
-            state.set_selection(picked)
-            sel_count = len(picked)
+        event = st.plotly_chart(
+            fig, use_container_width=True, key=state.chart_key(),
+            on_select="rerun", selection_mode=("points", "box", "lasso"),
+            config={"scrollZoom": True},  # wheel zoom; passes through untouched
+        )
+        sel_ev = event.selection if event is not None else None
+        # Do NOT mirror an empty selection back: the chart widget id is hashed
+        # from the figure spec, so any spec change (filters, zoom, rings)
+        # remounts the widget and reports an empty selection — that is not a
+        # user deselect. Clearing is done via the "Clear selection" button only.
+        if sel_ev and sel_ev.points:
+            picked, clusters = selection.decode_points(sel_ev.points)
+            # A centroid × click selects the whole cluster it belongs to.
+            if clusters:
+                picked = sorted(set(picked) | set(
+                    df_all[df_all["cluster"].isin(clusters)]["id"].tolist()))
+            if picked:
+                state.set_selection(picked)
+                sel_count = len(picked)
 
     radius.render_ring_captions(radius_res)
-    st.caption("Legend double-click only hides traces in this chart; to scope "
-               "every view (gallery, charts, …) to one or more clusters use the "
-               "sidebar **Cluster** filter.")
     if use_3d:
-        st.caption("Lasso/box selection is 2D-only in Plotly; in 3D click a "
-                   "point to select it (or a centroid × for the whole cluster). "
-                   "Toggle off 3D map for lasso.")
+        st.caption("3D lasso: click the **lasso** button on the chart, draw a "
+                   "loop around points and release — every point inside the "
+                   "loop (at any depth) is selected. Clear with the "
+                   "**Clear selection** button above the map.")
+    else:
+        st.caption("Legend double-click only hides traces in this chart; to "
+                   "scope every view (gallery, charts, …) to one or more "
+                   "clusters use the sidebar **Cluster** filter.")
 
 # Clear-selection button: rendered here (after any selection update) so its
 # disabled state always matches the live selection.

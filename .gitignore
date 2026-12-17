@@ -1,4 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
+.DS_Store
 drone_explorer/data/
+drone_explorer/v2/components/lasso3d/node_modules/

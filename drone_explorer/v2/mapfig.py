@@ -12,6 +12,17 @@ from .config import cfg
 
 
 
+def palette_map(map_df, color_by: str) -> tuple[list, dict]:
+    """(ordered unique categories, {category: hex color}); outliers (-1) last.
+    Shared by the 2D/3D figures and the lasso3d component so every view of the
+    same data gets identical colors."""
+    palette = cfg().appearance.palette
+    unique_vals = sorted(map_df[color_by].astype(str).unique(),
+                         key=lambda v: (v == "-1", v))
+    cmap = {v: palette[i % len(palette)] for i, v in enumerate(unique_vals)}
+    return unique_vals, cmap
+
+
 def build_map_figure(map_df, color_by: str, *,
                      x_range=None, y_range=None,
                      circles=None,
@@ -24,7 +35,6 @@ def build_map_figure(map_df, color_by: str, *,
     autoscale. marker_size/height: None -> super_config.
     """
     m = cfg().map
-    palette = cfg().appearance.palette
     marker_size = m.marker_size if marker_size is None else marker_size
     height = m.height if height is None else height
 
@@ -32,9 +42,7 @@ def build_map_figure(map_df, color_by: str, *,
     # Plotly gotcha: dataset has a column literally named `color`, which
     # collides with plotly's `color=` argument — hence the temp column.
     df["map_color"] = df[color_by].astype(str)
-    unique_vals = sorted(df["map_color"].unique(),
-                         key=lambda v: (v == "-1", v))  # outliers (-1) last
-    cmap = {v: palette[i % len(palette)] for i, v in enumerate(unique_vals)}
+    unique_vals, cmap = palette_map(df, "map_color")
 
     fig = px.scatter(
         df, x="x", y="y", color="map_color",
@@ -84,15 +92,12 @@ def build_map_figure_3d(map_df, color_by: str, *,
     Scatter3d per color category, same palette/customdata/legend as the 2D map.
     Interaction is the plotly 3D orbit camera; selection uses customdata."""
     m = cfg().map
-    palette = cfg().appearance.palette
     marker_size = m.marker_size if marker_size is None else marker_size
     height = m.height if height is None else height
 
     df = map_df.copy()
     df["map_color"] = df[color_by].astype(str)
-    unique_vals = sorted(df["map_color"].unique(),
-                         key=lambda v: (v == "-1", v))
-    cmap = {v: palette[i % len(palette)] for i, v in enumerate(unique_vals)}
+    unique_vals, cmap = palette_map(df, "map_color")
 
     fig = px.scatter_3d(
         df, x="x3", y="y3", z="z3", color="map_color",

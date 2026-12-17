@@ -88,6 +88,13 @@ check("mapfig centroid marker at (cx, cy)",
 check("mapfig scaleanchor equal aspect",
       fig2.layout.yaxis.scaleanchor == "x" and fig2.layout.yaxis.scaleratio == 1,
       (fig2.layout.yaxis.scaleanchor, fig2.layout.yaxis.scaleratio))
+# palette_map: shared by the figures and the lasso3d component
+uvals, ucmap = mapfig.palette_map(mdf, "cluster")
+check("palette_map outliers last", uvals == ["0", "1", "-1"], uvals)
+check("palette_map hex colors", all(c.startswith("#") for c in ucmap.values()),
+      ucmap)
+check("palette_map distinct color per category",
+      len(set(ucmap.values())) == len(uvals), ucmap)
 
 # ---------------------------------------------------------------- filters
 print("filters:")
