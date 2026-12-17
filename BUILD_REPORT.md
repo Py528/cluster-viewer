@@ -211,3 +211,46 @@
   AppTest + reload applies it over the table; untouched id2 stays "unsure");
   st.cache_data.clear() called after save; charts (4 bars + cluster x size heat)
   and CSV download button render. Test corrections.csv removed afterwards.
+
+## Final run - full pipeline from empty data folder
+- command: `rm -rf data && python make_fake_data.py && python step1_extract.py &&
+  python step2_attributes.py && python step3_embed.py && python step4_cluster.py`
+- output (abridged): 200 images; 200 objects / 0 skipped / 400 crops; colors
+  200/200 match; position {flying:165, unsure:35}; embeddings (200, 384);
+  clusters [0,1,2,3,4] sizes {0:49, 1:44, 2:58, 3:33, 4:16}, outliers 0.
+  Identical to the first pipeline run (determinism holds end to end).
+- app: `streamlit run app.py --server.headless true` -> /_stcore/health 200,
+  page 200, no errors in server log. Server stopped after check.
+
+## Could NOT verify (headless limits)
+- Lasso / box / point selection on the map: streamlit.testing.v1.AppTest cannot
+  simulate plotly selection events; the selection code path was exercised only
+  via injected st.session_state["selected"]. Needs a browser to confirm.
+- Visual appearance: crop images, map layout, chart look, gallery thumbnails,
+  heat table, path thumbnails — rendered without errors in AppTest (element
+  counts checked) but not eyeballed.
+- Download button click (file contents of shown_objects.csv): button present;
+  the CSV payload itself (view.to_csv) not downloaded headlessly.
+- Real-browser interactions: clear-selection button, sliders, multiselects were
+  driven via AppTest, not a real browser.
+
+## Overrides applied (from the task message)
+1. Fake data segmentation follows the drone shape (2 arm polygons + 4 circle
+   polygons); image drawn from the same polygons; bbox/area derived from
+   annToMask so they match exactly. Verified: 0 area/bbox mismatches, 0
+   rectangle-like masks.
+2. Device: cuda > mps > cpu in step2/step3; models and inputs moved to device;
+   .cpu() before numpy/probs. Ran on mps.
+3. step1 stops with a message if data/corrections.csv exists; never deletes it.
+   Verified with a dummy file (exit 1, file kept).
+4. Radius anchor "current selection" with nothing selected: filter skipped and
+   an info message shown. Verified via AppTest.
+5. step4 determinism checked by comparing cluster labels between two runs
+   (not file bytes): identical.
+
+## Build notes
+- Python 3.11.15 venv via uv; 67 packages from requirements.txt.
+- pandas 3.1.2 / plotly 7.2 / streamlit 1.68: plotly's color= argument collides
+  with the dataset column named "color"; fixed with a temp column (see Task 8).
+- No task required stopping; no downloads failed. One check-script bug (Task 4)
+  and one app bug (Task 8) fixed within the attempt limit.
