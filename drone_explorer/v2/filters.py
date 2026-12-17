@@ -50,18 +50,21 @@ def render(df_all: pd.DataFrame) -> tuple[FilterSelections, str]:
         s.sharpness = st.slider(
             "Sharpness", 0.0, float(df_all["sharpness"].max()) or 1.0,
             (float(df_all["sharpness"].min()), float(df_all["sharpness"].max())))
-        # Detection area = bbox_w * bbox_h, kept NORMALIZED: area_frac is
-        # exactly (bbox_w/img_w)*(bbox_h/img_h), the fraction of image area —
-        # the same 0..1 scale the YOLO detections are normalized to. No
-        # denormalization to pixel counts. Defaults clamp into config bounds.
+        # area_frac = mask pixels / image pixels (the fraction of the image the
+        # mask covers), on the 0..1 scale the YOLO detections are normalized to.
+        # No denormalization to pixel counts. Defaults clamp into config bounds.
+        area_help = ("Fraction of the image covered by the mask: "
+                     "mask pixels / image pixels (0-1).")
         a_lo = _clamp(round(float(df_all["area_frac"].min()), 5), f.area_min, f.area_max)
         a_hi = _clamp(round(float(df_all["area_frac"].max()), 5), f.area_min, f.area_max)
-        s.area = (st.number_input("Min area (bw × bh, normalized)",
+        s.area = (st.number_input("Min area (mask px / image px)",
                                   min_value=f.area_min, max_value=f.area_max,
-                                  step=f.area_step, format=f.area_format, value=a_lo),
-                  st.number_input("Max area (bw × bh, normalized)",
+                                  step=f.area_step, format=f.area_format, value=a_lo,
+                                  help=area_help),
+                  st.number_input("Max area (mask px / image px)",
                                   min_value=f.area_min, max_value=f.area_max,
-                                  step=f.area_step, format=f.area_format, value=a_hi))
+                                  step=f.area_step, format=f.area_format, value=a_hi,
+                                  help=area_help))
     color_by = st.sidebar.selectbox("Color map by", cfg().appearance.color_by)
     return s, color_by
 

@@ -112,8 +112,8 @@ if not at.exception:
     check("zoom buttons present",
           sum(1 for b in at.button if b.label == "Zoom in") == 1)
     check("area filters present",
-          {n.label for n in at.number_input} >= {"Min area (bw × bh, normalized)",
-                                                 "Max area (bw × bh, normalized)"})
+          {n.label for n in at.number_input} >= {"Min area (mask px / image px)",
+                                                 "Max area (mask px / image px)"})
 
 print()
 if FAILS:
