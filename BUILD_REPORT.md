@@ -195,3 +195,19 @@
   shows 17 (matches analysis.bridge_ids); path renders a chain of 8 thumbnails;
   same-cluster pick shows "Pick two different clusters." Bridges/similarity
   computed on ALL objects, then filtered for display.
+
+## Task 13 - app.py Charts, Edit, download
+- status: PASS
+- command: AppTest script (select [0,1], save drone_type=quadcopter, restart)
+- output:
+  ```
+  corrections file: [{'id': '0', 'column': 'drone_type', 'value': 'quadcopter'}, {'id': '1', ...}]
+  restart: id0 drone_type = quadcopter | id2 = unsure
+  charts rendered: True
+  download button present: True
+  TASK13 CHECK PASSED
+  ```
+- check: correction appended to data/corrections.csv; survives restart (fresh
+  AppTest + reload applies it over the table; untouched id2 stays "unsure");
+  st.cache_data.clear() called after save; charts (4 bars + cluster x size heat)
+  and CSV download button render. Test corrections.csv removed afterwards.
