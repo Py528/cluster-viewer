@@ -254,3 +254,10 @@
   with the dataset column named "color"; fixed with a temp column (see Task 8).
 - No task required stopping; no downloads failed. One check-script bug (Task 4)
   and one app bug (Task 8) fixed within the attempt limit.
+
+## Real dataset run - drone_random_5pc (YOLO -> COCO)
+- convert_to_coco.py added (spec §9): YOLO bbox labels -> COCO rectangle
+  polygons; images copied to data/images (449 MB, 4174 images 640x640).
+- conversion: 4174 images, 4290 annotations (some images have multiple drones),
+  0 skipped. Fake data replaced (data/ is regenerable test scaffolding).
+- pipeline steps 1-4 running on the real data.
