@@ -90,7 +90,22 @@
   xFormers warnings are benign. Table sorted by id, masked crops used.
 
 ## Task 6 - step4_cluster.py
-- status: pending
+- status: PASS
+- command: `../.venv/bin/python step4_cluster.py` (twice) then check script
+- output:
+  ```
+  rows: 200
+  clusters: [0, 1, 2, 3, 4]
+  cluster sizes: {0: 49, 1: 44, 2: 58, 3: 33, 4: 16}
+  outliers (cluster -1): 0
+  cluster labels identical between runs: True
+  x,y identical between runs: True
+  TASK6 CHECK PASSED
+  ```
+- determinism (override 5): compared cluster labels between two runs (not file
+  bytes); identical. x,y also identical (atol 1e-8).
+- notes: umap/sklearn FutureWarnings (compatibility_layout, copy default) are
+  benign; kept spec code unchanged.
 
 ## Task 7 - analysis.py
 - status: pending
