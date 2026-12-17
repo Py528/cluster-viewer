@@ -257,6 +257,30 @@ check("kmeans separates well-spaced blobs",
 check("kmeans clamps k to row count",
       len(set(clustering.kmeans_labels(_cemb, 500).tolist())) <= 120)
 
+# ---------------------------------------------------------------- layout
+print("layout:")
+from v2 import layout  # noqa: E402
+
+_rng2 = np.random.default_rng(1)
+_ldf = pd.DataFrame({
+    "cluster": [0] * 30 + [1] * 30,
+    "x": np.concatenate([_rng2.normal(0, 0.3, 30), _rng2.normal(0.5, 0.3, 30)]),
+    "y": np.concatenate([_rng2.normal(0, 0.3, 30), _rng2.normal(0.5, 0.3, 30)]),
+})
+_sp = layout.spread(_ldf)
+_shape_ok = True
+for g in (0, 1):
+    dx = _sp.loc[_sp["cluster"] == g, "x"] - _ldf.loc[_ldf["cluster"] == g, "x"]
+    dy = _sp.loc[_sp["cluster"] == g, "y"] - _ldf.loc[_ldf["cluster"] == g, "y"]
+    _shape_ok = _shape_ok and dx.std() < 1e-9 and dy.std() < 1e-9
+check("spread keeps internal shape (constant shift)", _shape_ok)
+_c0 = _sp.loc[_sp["cluster"] == 0, ["x", "y"]].mean()
+_c1 = _sp.loc[_sp["cluster"] == 1, ["x", "y"]].mean()
+check("spread separates overlapping centroids",
+      float(np.hypot(_c0["x"] - _c1["x"], _c0["y"] - _c1["y"])) > 1.0)
+check("spread deterministic", np.array_equal(_sp["x"].to_numpy(),
+                                             layout.spread(_ldf)["x"].to_numpy()))
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402

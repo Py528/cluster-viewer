@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import streamlit as st
 
-from v2 import clustering, data, export, filters, mapfig, radius, selection, state, zoom
+from v2 import clustering, data, export, filters, layout, mapfig, radius, selection, state, zoom
 from v2.config import cfg
 from v2.tabs import charts, edit, gallery, overview, pathtab, problems
 
@@ -65,6 +65,8 @@ state.ensure_defaults()
 # Custom clustering (optional): replaces the cluster column before anything
 # that reads it (filters, map, overview, radius) runs.
 df_all = clustering.apply(df_all, emb)
+# Auto-spread (optional): pack clusters apart before anything reads x/y.
+df_all = layout.render(df_all)
 sel, color_by = filters.render(df_all)
 shown = filters.apply_filters(df_all, sel)
 
