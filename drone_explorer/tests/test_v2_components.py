@@ -1,0 +1,122 @@
+"""Component tests for the v2 alternate UI.
+
+Pure components (geometry, selection, mapfig, filters) are tested without
+streamlit; an AppTest smoke covers the full wiring. Run from drone_explorer/:
+
+    ../.venv/bin/python tests/test_v2_components.py
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from v2 import filters, geometry, mapfig, selection  # noqa: E402
+
+FAILS = []
+
+
+def check(name, cond, detail=""):
+    if cond:
+        print(f"  ok  {name}")
+    else:
+        FAILS.append(name)
+        print(f" FAIL {name} {detail}")
+
+
+# ---------------------------------------------------------------- geometry
+print("geometry:")
+cx, cy, r = geometry.bounding_circle([0, 4, 2], [0, 0, 3])
+check("bounding_circle centre", (cx, cy) == (2.0, 1.0), (cx, cy))
+check("bounding_circle radius", abs(r - 5 ** 0.5) < 1e-9, r)  # max dist from (2,1) is sqrt(5)
+check("bounding_circle degenerate", geometry.bounding_circle([1], [1]) is None)
+check("bounding_circle empty", geometry.bounding_circle([], []) is None)
+
+(fx0, fx1), (fy0, fy1) = geometry.full_extent([0.0, 10.0], [-5.0, 5.0], 0.1)
+check("full_extent pad x", abs(fx0 - -1.0) < 1e-6 and abs(fx1 - 11.0) < 1e-6, (fx0, fx1))
+check("full_extent pad y", abs(fy0 - -6.0) < 1e-6 and abs(fy1 - 6.0) < 1e-6, (fy0, fy1))
+
+zx, zy = geometry.zoom_step((0, 10), (0, 10), 0.5)
+check("zoom_step centre kept", zx == (2.5, 7.5) and zy == (2.5, 7.5), (zx, zy))
+zx2, zy2 = geometry.zoom_step(zx, zy, 2.0)
+check("zoom_step roundtrip", zx2 == (0, 10) and zy2 == (0, 10), (zx2, zy2))
+
+# ---------------------------------------------------------------- selection
+print("selection:")
+pts = [
+    {"customdata": [7, "quadcopter", 3], "point_index": 1, "curve_number": 0},
+    {"customdata": [42, "helicopter", 1], "point_index": 9, "curve_number": 5},
+    {"customdata": None},
+    {},
+    {"customdata": [None]},
+]
+check("ids_from_points customdata order", selection.ids_from_points(pts) == [7, 42],
+      selection.ids_from_points(pts))
+check("ids_from_points empty", selection.ids_from_points([]) == [])
+
+# ---------------------------------------------------------------- mapfig
+print("mapfig:")
+mdf = pd.DataFrame({
+    "id": [0, 1, 2, 3], "x": [0.0, 1.0, 2.0, 3.0], "y": [0.0, 1.0, 0.0, 1.0],
+    "cluster": [0, 0, 1, -1], "drone_type": ["a", "a", "b", "b"],
+    "color": ["red", "blue", "red", "blue"],  # collides with plotly `color=`
+})
+fig = mapfig.build_map_figure(mdf, "color")
+scatter_traces = [t for t in fig.data if t.mode is None or t.mode == "markers"]
+check("mapfig one trace per category", len(fig.data) == 2, len(fig.data))
+check("mapfig customdata ids", list(fig.data[0].customdata[:, 0]) +
+      list(fig.data[1].customdata[:, 0]) == [0, 1, 2, 3] or
+      sorted(list(fig.data[0].customdata[:, 0]) + list(fig.data[1].customdata[:, 0])) == [0, 1, 2, 3])
+fig2 = mapfig.build_map_figure(mdf, "cluster", x_range=(-5, 5), y_range=(-2, 2),
+                               anchor_ring=(1, 1, 2.0), cluster_rings=[(0, 0, 1.0)],
+                               cluster_centers=[(0, 0)])
+check("mapfig x range applied", tuple(fig2.layout.xaxis.range) == (-5, 5),
+      fig2.layout.xaxis.range)
+check("mapfig y range applied", tuple(fig2.layout.yaxis.range) == (-2, 2))
+# 3 category scatter traces ("0", "1", "-1") + cluster ring + center marker +
+# anchor ring + anchor centroid = 7
+check("mapfig ring traces added", len(fig2.data) == 7, len(fig2.data))
+
+# ---------------------------------------------------------------- filters
+print("filters:")
+fdf = pd.DataFrame({
+    "category": ["drone"] * 4, "drone_type": ["a"] * 4, "position": ["g"] * 4,
+    "size": ["small"] * 4, "color": ["red"] * 4, "cluster": [0] * 4,
+    "brightness": [10.0, 100.0, 200.0, 250.0], "sharpness": [1.0] * 4,
+    "area_frac": [0.001, 0.005, 0.02, 0.09], "id": [0, 1, 2, 3],
+    "x": [0.0] * 4, "y": [0.0] * 4,
+})
+s = filters.FilterSelections(brightness=(50.0, 210.0), sharpness=(0.0, 10.0),
+                             area=(0.002, 0.05))
+out = filters.apply_filters(fdf, s)
+check("filters brightness+area", list(out["id"]) == [1, 2], list(out["id"]))
+s.category = ["drone"]
+s.cluster = [0]
+out2 = filters.apply_filters(fdf, s)
+check("filters multiselect passthrough", list(out2["id"]) == [1, 2], list(out2["id"]))
+
+# ---------------------------------------------------------------- AppTest
+print("AppTest smoke:")
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+at = AppTest.from_file(str(ROOT / "app_v2.py"), default_timeout=240).run()
+check("app runs without exception", not at.exception,
+      str(at.exception) if at.exception else "")
+if not at.exception:
+    shown_metric = next(m for m in at.metric if m.label == "Shown")
+    check("app shows all objects by default", shown_metric.value == "4,290",
+          shown_metric.value)
+    check("zoom buttons present",
+          sum(1 for b in at.button if b.label == "Zoom in") == 1)
+    check("area filters present",
+          {n.label for n in at.number_input} >= {"Min area (bw × bh, normalized)",
+                                                 "Max area (bw × bh, normalized)"})
+
+print()
+if FAILS:
+    print(f"FAILED: {len(FAILS)}: {FAILS}")
+    sys.exit(1)
+print("ALL COMPONENT TESTS PASSED")

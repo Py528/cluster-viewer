@@ -1,0 +1,100 @@
+"""Dataset loading: real artifacts with corrections, or a labeled
+placeholder when the pipeline has not run yet.
+
+Depends on: constants.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+from . import constants as C
+
+
+def _placeholder_data() -> tuple[pd.DataFrame, np.ndarray]:
+    """Synthetic stand-in when pipeline artifacts are absent (seed fixed)."""
+    rng = np.random.default_rng(42)
+    n_clusters = 7
+    n = 600
+    # Centers drawn in a shared 8-d subspace so clusters touch in k-NN space
+    # (independent Gaussians in 384-d would be near-orthogonal and disconnected).
+    proj = rng.normal(size=(8, 384)) / np.sqrt(8)
+    centers = rng.normal(size=(n_clusters, 8)) @ proj * 0.5
+    labels = rng.integers(0, n_clusters, size=n)
+    emb = centers[labels] + rng.normal(scale=1.2, size=(n, 384))
+    emb /= np.linalg.norm(emb, axis=1, keepdims=True)
+
+    per = -(-n // n_clusters)  # ceil so the concat covers at least n rows
+    xs = np.concatenate([
+        rng.normal(loc=c * 8, scale=2.0, size=(per,))
+        for c in range(n_clusters)
+    ])[:n] + rng.normal(scale=1.5, size=n)
+    ys = rng.normal(scale=4.0, size=n)
+
+    drone_types = rng.choice(["quadcopter", "fixed-wing", "hexacopter", "helicopter", "unsure"],
+                             size=n, p=[0.45, 0.2, 0.1, 0.1, 0.15])
+    positions = rng.choice(["ground", "flying", "unsure"], size=n, p=[0.35, 0.55, 0.1])
+    sizes = rng.choice(["small", "medium", "large"], size=n, p=[0.5, 0.35, 0.15])
+    colors = rng.choice(["black", "white", "gray", "red", "orange", "yellow", "green", "blue", "purple"],
+                        size=n, p=[0.25, 0.15, 0.15, 0.08, 0.08, 0.07, 0.1, 0.1, 0.02])
+    clusters = np.where(rng.random(n) < 0.08, -1, labels)
+
+    img_names = [f"ph_{i:05d}.jpg" for i in range(n)]
+    df = pd.DataFrame({
+        "id": np.arange(n),
+        "image_file": img_names,
+        "category": "drone",
+        "bbox_x": rng.integers(0, 800, size=n),
+        "bbox_y": rng.integers(0, 600, size=n),
+        "bbox_w": rng.integers(10, 120, size=n),
+        "bbox_h": rng.integers(10, 120, size=n),
+        "area_px": rng.integers(200, 20_000, size=n),
+        "area_frac": rng.random(n) * 0.05,
+        "size": sizes,
+        "context_path": [f"crops/context/{f}" for f in img_names],
+        "masked_path": [f"crops/masked/{f}" for f in img_names],
+        "color": colors,
+        "brightness": rng.uniform(30, 230, size=n),
+        "sharpness": rng.uniform(5, 400, size=n),
+        "position": positions,
+        "position_conf": rng.uniform(0.3, 1.0, size=n),
+        "drone_type": drone_types,
+        "type_conf": rng.uniform(0.3, 1.0, size=n),
+        "cluster": clusters,
+        "x": xs.astype(float),
+        "y": ys.astype(float),
+    })
+    return df, emb.astype(np.float32)
+
+
+def _apply_corrections(df: pd.DataFrame) -> pd.DataFrame:
+    if not C.CORRECTIONS_CSV.exists():
+        return df
+    try:
+        corr = pd.read_csv(C.CORRECTIONS_CSV, dtype={"id": int, "column": str, "value": str})
+    except Exception:
+        return df
+    for _, row in corr.iterrows():
+        oid, col, val = int(row["id"]), str(row["column"]), str(row["value"])
+        if col in df.columns and 0 <= oid < len(df):
+            df.loc[df["id"] == oid, col] = val
+    return df
+
+
+@st.cache_data(show_spinner="Loading dataset…")
+def load_data() -> tuple[pd.DataFrame, np.ndarray, bool]:
+    """Returns (table with corrections applied, embeddings, is_placeholder)."""
+    if C.OBJECTS_PARQUET.exists():
+        df = pd.read_parquet(C.OBJECTS_PARQUET).reset_index(drop=True)
+        df = _apply_corrections(df)
+        emb_path = C.EMBEDDINGS_NPY if C.EMBEDDINGS_NPY.exists() else None
+        if emb_path is not None:
+            emb = np.load(emb_path).astype(np.float32)
+        else:  # parquet without embeddings: identity fallback keeps UI functional
+            emb = np.eye(len(df), dtype=np.float32)
+        return df, emb, False
+    df, emb = _placeholder_data()
+    return df, emb, True

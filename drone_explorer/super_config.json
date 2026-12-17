@@ -1,0 +1,54 @@
+{
+  "_help": "Edit any value and it applies on the next interaction (no restart). Missing keys, extra keys, wrong types and malformed JSON all fall back to defaults — the app never breaks. Keys starting with '_' are ignored.",
+
+  "map": {
+    "_help": "Object map (2D embedding) behaviour.",
+    "sample_limit": 20000,
+    "zoom_factor": 0.6,
+    "extent_pad_frac": 0.05,
+    "marker_size": 5,
+    "height": 520,
+    "ring_color": "rgba(120, 120, 120, 0.4)",
+    "anchor_ring_color": "rgba(120, 120, 120, 0.55)",
+    "centroid_color": "rgba(120, 120, 120, 0.65)",
+    "anchor_centroid_color": "rgba(120, 120, 120, 0.8)"
+  },
+
+  "filters": {
+    "_help": "Sidebar filter ranges. Brightness is 0-255; area is the normalized detection area (bw x bh as a fraction of image area, 0-1).",
+    "brightness_min": 0.0,
+    "brightness_max": 255.0,
+    "area_step": 0.001,
+    "area_min": 0.0,
+    "area_max": 1.0,
+    "area_format": "%.5f"
+  },
+
+  "radius": {
+    "_help": "Radius tool defaults. threshold_default is the similarity slider start; all_rings_default is the 'All-cluster rings' toggle start. (keep/remove mode is functional, not configurable.)",
+    "threshold_default": 0.7,
+    "all_rings_default": true
+  },
+
+  "gallery": {
+    "_help": "Thumbnail grid layout.",
+    "per_page": 60,
+    "cols": 6
+  },
+
+  "charts": {
+    "_help": "Charts tab. bridge_limit skips the (expensive) bridge computation above this many objects.",
+    "bridge_limit": 30000
+  },
+
+  "analysis": {
+    "_help": "Embedding-graph analysis. knn_k is the neighbor count for bridge/path computation.",
+    "knn_k": 10
+  },
+
+  "appearance": {
+    "_help": "Color palette (cycled per category) and the 'Color map by' options.",
+    "palette": ["#88CCEE", "#44AA99", "#117733", "#332288", "#DDAA33", "#EE6677", "#CCBB44", "#AA4499", "#999933", "#0077BB"],
+    "color_by": ["cluster", "drone_type", "position", "size", "color", "category"]
+  }
+}
