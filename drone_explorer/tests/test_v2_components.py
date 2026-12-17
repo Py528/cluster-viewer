@@ -207,6 +207,32 @@ check("coco unique annotation ids", [a["id"] for a in coco["annotations"]] == [1
 check("coco image dims from annotations",
       coco["images"][0]["width"] == 640 and coco["images"][0]["height"] == 640)
 
+# ---------------------------------------------------------------- problems
+print("problems:")
+from v2.tabs import problems  # noqa: E402
+
+_pemb = np.array([[1.0, 0.0], [0.9999, 0.0141], [0.0, 1.0]], dtype=float)
+_pemb = _pemb / np.linalg.norm(_pemb, axis=1, keepdims=True)
+_ppairs = problems.similar_pairs(_pemb)
+check("similar_pairs finds the near-duplicate pair",
+      [ (a, b) for a, b, _ in _ppairs ] == [(0, 1)], _ppairs)
+check("similar_pairs sim > threshold", _ppairs and _ppairs[0][2] > 0.98, _ppairs)
+
+# object 0 is type "b", far from ten "a" objects -> flagged (10 disagree)
+_oemb = np.zeros((11, 2))
+_oemb[0] = [0.0, 10.0]
+_oemb[1:] = [1.0, 0.0]
+_otypes = ["b"] + ["a"] * 10
+check("type_outliers flags the lone disagreeing object",
+      problems.type_outliers(_oemb, tuple(_otypes)) == [0],
+      problems.type_outliers(_oemb, tuple(_otypes)))
+# same layout but neighbours are 5 "a" + 5 "unsure" -> unsure ignored, 5 < 8
+_otypes2 = ["b"] + ["a"] * 5 + ["unsure"] * 5
+problems.type_outliers.clear()  # bare-mode st.cache_data can collide across calls
+check("type_outliers ignores unsure neighbours",
+      problems.type_outliers(_oemb, tuple(_otypes2)) == [],
+      problems.type_outliers(_oemb, tuple(_otypes2)))
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
@@ -230,6 +256,9 @@ if not at.exception:
     check("edit scope radio present",
           any(r.label == "Apply correction to" for r in at.radio),
           [r.label for r in at.radio])
+    check("problems tab present",
+          any(t.label == "Problems" for t in at.tabs),
+          [t.label for t in at.tabs])
     check("area filters present",
           {n.label for n in at.number_input} >= {"Min area (mask px / image px)",
                                                  "Max area (mask px / image px)"})
