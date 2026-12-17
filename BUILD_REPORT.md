@@ -108,4 +108,14 @@
   benign; kept spec code unchanged.
 
 ## Task 7 - analysis.py
-- status: pending
+- status: PASS
+- command: check script importing analysis.py
+- output:
+  ```
+  self-similarity min=1.000000 max=1.000000
+  bridges: 17
+  path cluster 0->1: len=8 endpoints ok=True
+  TASK7 CHECK PASSED
+  ```
+- check: similarity_to(self) == 1.0 for all 200 (atol 1e-5); bridge_ids and
+  path_between run; path endpoints correct.
