@@ -2,7 +2,7 @@
 
 ## Task 1 - requirements.txt, make_fake_data.py
 - status: PASS
-- command: `../.venv/bin/python make_fake_data.py` then check script (see below)
+- command: `../.venv/bin/python make_fake_data.py` then check script
 - output:
   ```
   wrote 200 images to data/images
@@ -73,3 +73,24 @@
   before reading probs).
 - note: my first check-script version had a column-naming bug (KeyError
   'drone_conf'); fixed the check script, not the data (1 attempt).
+
+## Task 5 - step3_embed.py
+- status: PASS
+- command: `../.venv/bin/python step3_embed.py` then check script
+- output:
+  ```
+  device: mps
+  embedded 200 of 200
+  embeddings shape: (200, 384)
+  shape=(200, 384) dtype=float32 norm range=(1.000000, 1.000000)
+  TASK5 CHECK PASSED
+  ```
+- check: float32, shape (200, 384), all row norms 1.0 (atol 1e-5), ids 0..199.
+- notes: DINOv2 weights (84.2 MB) downloaded from dl.fbaipublicfiles.com;
+  xFormers warnings are benign. Table sorted by id, masked crops used.
+
+## Task 6 - step4_cluster.py
+- status: pending
+
+## Task 7 - analysis.py
+- status: pending
