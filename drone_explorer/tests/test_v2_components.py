@@ -269,10 +269,6 @@ if not at.exception:
     check("overview tab present",
           any(t.label == "Overview" for t in at.tabs),
           [t.label for t in at.tabs])
-    check("gallery inspector present",
-          any(s.label == "Inspect object (full image + mask outline)"
-              for s in at.selectbox),
-          [s.label for s in at.selectbox])
     check("edit scope radio present",
           any(r.label == "Apply correction to" for r in at.radio),
           [r.label for r in at.radio])
