@@ -184,6 +184,10 @@ else:
     st.caption("Legend double-click only hides traces in this chart; to scope "
                "every view (gallery, charts, …) to one or more clusters use the "
                "sidebar **Cluster** filter.")
+    if use_3d:
+        st.caption("Lasso/box selection is 2D-only in Plotly; in 3D click a "
+                   "point to select it (or a centroid × for the whole cluster). "
+                   "Toggle off 3D map for lasso.")
 
 # Clear-selection button: rendered here (after any selection update) so its
 # disabled state always matches the live selection.
