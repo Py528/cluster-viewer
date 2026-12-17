@@ -26,6 +26,10 @@ the browser suite in tests/):
   * Area filter: min/max number inputs over the NORMALIZED detection area
     (area_frac = (bw/img_w)*(bh/img_h), fraction of image area), matching the
     0..1 scale the YOLO detections are normalized to — no denormalization.
+   * Custom clustering (sidebar toggle): re-groups the embeddings with k-means
+     into a user-chosen number of clusters. The 2D map is the UMAP projection of
+     the embeddings (cluster-independent), so points keep their positions and the
+     new groups show as a recolour (v2.clustering).
 """
 import json
 import sys
@@ -36,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import streamlit as st
 
-from v2 import data, export, filters, mapfig, radius, selection, state, zoom
+from v2 import clustering, data, export, filters, mapfig, radius, selection, state, zoom
 from v2.config import cfg
 from v2.tabs import charts, edit, gallery, overview, pathtab, problems
 
@@ -58,6 +62,9 @@ if is_placeholder:
 # ---------------------------------------------------------------------------
 
 state.ensure_defaults()
+# Custom clustering (optional): replaces the cluster column before anything
+# that reads it (filters, map, overview, radius) runs.
+df_all = clustering.apply(df_all, emb)
 sel, color_by = filters.render(df_all)
 shown = filters.apply_filters(df_all, sel)
 

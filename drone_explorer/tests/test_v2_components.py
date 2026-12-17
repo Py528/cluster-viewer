@@ -233,6 +233,26 @@ check("type_outliers ignores unsure neighbours",
       problems.type_outliers(_oemb, tuple(_otypes2)) == [],
       problems.type_outliers(_oemb, tuple(_otypes2)))
 
+# ---------------------------------------------------------------- clustering
+print("clustering:")
+from v2 import clustering  # noqa: E402
+
+_rng = np.random.default_rng(0)
+_cemb = np.vstack([_rng.normal(loc=c * 8.0, scale=0.3, size=(40, 4))
+                   for c in range(3)]).astype(np.float32)
+_clab = clustering.kmeans_labels(_cemb, 3)
+check("kmeans one label per row", len(_clab) == 120, len(_clab))
+check("kmeans labels in [0, k)", set(_clab.tolist()) <= {0, 1, 2}, set(_clab.tolist()))
+check("kmeans deterministic", np.array_equal(_clab, clustering.kmeans_labels(_cemb, 3)))
+check("kmeans separates well-spaced blobs",
+      len(set(_clab[0:40].tolist())) == 1
+      and len(set(_clab[40:80].tolist())) == 1
+      and len(set(_clab[80:120].tolist())) == 1
+      and len({_clab[0], _clab[40], _clab[80]}) == 3,
+      (_clab[0], _clab[40], _clab[80]))
+check("kmeans clamps k to row count",
+      len(set(clustering.kmeans_labels(_cemb, 500).tolist())) <= 120)
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
