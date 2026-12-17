@@ -38,3 +38,19 @@
   file was NOT deleted by the script (dummy then removed manually; it was
   test scaffolding I created, not user data).
 - crops saved as PNG to keep colors exact for the step2 color check.
+
+## Task 3 - step2_attributes.py (color, brightness, sharpness)
+- status: PASS
+- command: `../.venv/bin/python step2_attributes.py` then check script
+- output:
+  ```
+  rows updated: 200
+  color counts: {'red': 60, 'white': 49, 'black': 49, 'blue': 42}
+  color matches: 200/200
+  TASK3 CHECK PASSED
+  ```
+- check: regenerated ground-truth colors with the same seed/call order as
+  make_fake_data; 200/200 match. brightness in [0,255], sharpness >= 0.
+
+## Task 4 - step2_attributes.py add position and type
+- status: pending
