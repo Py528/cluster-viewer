@@ -173,6 +173,40 @@ try:
 finally:
     edit.CORRECTIONS_CSV = _orig
 
+# ---------------------------------------------------------------- export (COCO)
+print("export:")
+from v2 import export  # noqa: E402
+
+_real_img = "003bd4ce24a6c55164a490ba4e12252aba3f5f53201be950e1dfca091400d648.jpg"
+exp_df = pd.DataFrame({
+    "image_file": [_real_img, "missing.jpg"],
+    "ann_id": [1, None],
+    "bbox_x": [297, 10], "bbox_y": [347, 20], "bbox_w": [10, 30], "bbox_h": [6, 40],
+    "area_px": [60, 1200],
+    "category": ["drone", "drone"], "drone_type": ["quadcopter", "unsure"],
+    "color": ["red", "blue"], "position": ["flying", "ground"],
+    "size": ["small", "small"],
+})
+coco = export.build_coco(exp_df)
+check("coco categories", coco["categories"] == [{"id": 1, "name": "drone"}],
+      coco["categories"])
+check("coco images unique per file", len(coco["images"]) == 2, coco["images"])
+check("coco annotation count", len(coco["annotations"]) == 2)
+_a0, _a1 = coco["annotations"]
+check("coco original segmentation (ann_id=1)",
+      _a0["segmentation"] == [[297, 347, 307, 347, 307, 353, 297, 353]],
+      _a0["segmentation"])
+check("coco original bbox/area", _a0["bbox"] == [297, 347, 10, 6] and _a0["area"] == 60)
+check("coco corrected attributes carried",
+      _a0["drone_type"] == "quadcopter" and _a0["color"] == "red"
+      and _a0["position"] == "flying" and _a0["size"] == "small")
+check("coco ann_id traceability", _a0["ann_id"] == 1)
+check("coco fallback rect from bbox (no ann_id)",
+      _a1["segmentation"] == [[10, 20, 40, 20, 40, 60, 10, 60]], _a1["segmentation"])
+check("coco unique annotation ids", [a["id"] for a in coco["annotations"]] == [1, 2])
+check("coco image dims from annotations",
+      coco["images"][0]["width"] == 640 and coco["images"][0]["height"] == 640)
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402

@@ -27,6 +27,7 @@ the browser suite in tests/):
     (area_frac = (bw/img_w)*(bh/img_h), fraction of image area), matching the
     0..1 scale the YOLO detections are normalized to — no denormalization.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -35,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import streamlit as st
 
-from v2 import data, filters, mapfig, radius, selection, state, zoom
+from v2 import data, export, filters, mapfig, radius, selection, state, zoom
 from v2.config import cfg
 from v2.tabs import charts, edit, gallery, overview, pathtab
 
@@ -84,6 +85,21 @@ st.sidebar.download_button(
     file_name="drone_objects_shown.csv",
     mime="text/csv",
     use_container_width=True,
+)
+
+# COCO export: shown + non-excluded objects, original masks + corrected attrs.
+_export_df = shown
+if "excluded" in shown.columns:
+    _export_df = shown[shown["excluded"].astype(str) != "yes"]
+_coco_bytes = json.dumps(export.build_coco(_export_df)).encode("utf-8")
+st.sidebar.download_button(
+    f"Download COCO JSON ({len(_export_df):,} non-excluded)",
+    data=_coco_bytes,
+    file_name="drone_objects_coco.json",
+    mime="application/json",
+    use_container_width=True,
+    help="Shown, non-excluded objects as COCO: original masks + corrected "
+         "attributes (drone_type/color/position/size).",
 )
 
 # ---------------------------------------------------------------------------
