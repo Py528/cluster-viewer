@@ -20,7 +20,7 @@ class RadiusResult:
     shown: pd.DataFrame
     sims: np.ndarray | None = None      # similarity vector, None = tool off
     ring_spec: tuple | None = None      # (cx, cy, r) anchor ring
-    all_ring_spec: tuple | None = None  # ([(cx, cy, r)], [(cx, cy)])
+    highlight_ids: list = field(default_factory=list)  # member points to emphasise
     inside_count: int = 0
 
 
@@ -37,9 +37,12 @@ def render(df_all: pd.DataFrame, emb: np.ndarray, shown: pd.DataFrame,
         # strings), so it stays hardcoded — not a config knob.
         mode = st.radio("Mode", ["keep inside", "remove inside"], horizontal=True,
                         label_visibility="collapsed")
-        show_all_rings = st.checkbox(
-            "All-cluster rings", value=r.all_rings_default,
-            help="Faint dotted ring around every cluster centroid, all at once")
+        # Rings around cluster centroids were misleading (the radius lives in
+        # embedding space, a 2D circle misrepresents it). Instead, let the user
+        # emphasise member points of chosen clusters on the map.
+        highlight_clusters = st.multiselect(
+            "Highlight cluster members", cluster_numbers,
+            help="Emphasise the member points of these clusters on the map")
 
         result = RadiusResult(shown=shown)
 
@@ -68,18 +71,17 @@ def render(df_all: pd.DataFrame, emb: np.ndarray, shown: pd.DataFrame,
             st.info("Select objects on the map first to use them "
                     "as the radius anchor.")
 
-        if show_all_rings:
-            clustered = df_all[df_all["cluster"] != -1]
-            rings, centers = geometry.cluster_ring_specs(clustered)
-            result.all_ring_spec = (rings, centers)
+        if highlight_clusters:
+            result.highlight_ids = df_all.loc[
+                df_all["cluster"].isin(highlight_clusters), "id"].tolist()
     return result
 
 
 def render_ring_captions(result: RadiusResult) -> None:
-    """Ring legend lines for the main area (rendered after the map chart)."""
-    if result.all_ring_spec and result.all_ring_spec[0]:
-        st.caption("Dotted rings around each cluster: bounding circle of its "
-                   "members, centered on the cluster centroid (2D map only).")
+    """Ring/highlight legend lines for the main area (after the map chart)."""
+    if result.highlight_ids:
+        st.caption(f"Open rings highlight the member points of the selected "
+                   f"cluster(s) ({len(result.highlight_ids):,} objects).")
     if result.ring_spec is not None:
         st.caption(f"Dotted ring: circle around the anchor centroid enclosing "
                    f"all {result.inside_count} objects inside the radius "

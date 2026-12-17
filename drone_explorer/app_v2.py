@@ -20,7 +20,9 @@ the browser suite in tests/):
   * Map zoom: scroll wheel (plotly config) + Zoom in/out/Reset buttons whose
     range lives in v2.state and is applied to the figure axes (v2.mapfig).
   * Radius tool draws a faint dotted bounding-circle ring around the anchor
-    centroid; "All-cluster rings" draws one per cluster at once (v2.geometry).
+    centroid. Cluster membership is emphasised by highlighting member points
+    (open rings), not circles — the radius lives in embedding space, so a 2D
+    circle would misrepresent it (v2.mapfig).
   * Area filter: min/max number inputs over the NORMALIZED detection area
     (area_frac = (bw/img_w)*(bh/img_h), fraction of image area), matching the
     0..1 scale the YOLO detections are normalized to — no denormalization.
@@ -114,14 +116,11 @@ if len(map_df) == 0:
             "the radius tool.")
 else:
     view = state.get_view()
-    cluster_rings, cluster_centers = ((), ())
-    if radius_res.all_ring_spec is not None:
-        cluster_rings, cluster_centers = radius_res.all_ring_spec
     fig = mapfig.build_map_figure(
         map_df, color_by,
         x_range=view["x"], y_range=view["y"],
         anchor_ring=radius_res.ring_spec,
-        cluster_rings=cluster_rings, cluster_centers=cluster_centers,
+        highlight_ids=radius_res.highlight_ids,
     )
     event = st.plotly_chart(
         fig, use_container_width=True, key=state.chart_key(),

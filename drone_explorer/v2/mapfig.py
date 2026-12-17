@@ -22,12 +22,13 @@ def _ring_trace(cx: float, cy: float, r: float, color: str, width: float,
 
 def build_map_figure(map_df, color_by: str, *,
                      x_range=None, y_range=None,
-                     anchor_ring=None, cluster_rings=(), cluster_centers=(),
+                     anchor_ring=None, highlight_ids=None,
                      marker_size=None, height=None) -> go.Figure:
     """map_df must have x, y, id, drone_type, cluster columns and `color_by`.
 
-    anchor_ring: (cx, cy, r) or None. cluster_rings/centers: all-cluster
-    overlay. x_range/y_range: explicit axis ranges (zoom), None = autoscale.
+    anchor_ring: (cx, cy, r) or None. highlight_ids: iterable of object ids to
+    emphasise with an open-ring overlay (no customdata -> selection unaffected).
+    x_range/y_range: explicit axis ranges (zoom), None = autoscale.
     marker_size/height: None -> values from super_config.json (map section).
     """
     m = cfg().map
@@ -65,27 +66,17 @@ def build_map_figure(map_df, color_by: str, *,
     if y_range is not None:
         fig.update_yaxes(range=[y_range[0], y_range[1]])
 
-    # All-cluster rings first, anchor ring on top; both after update_traces
-    # so scatter marker styling is untouched.
-    if cluster_rings:
-        theta = np.linspace(0.0, 2.0 * np.pi, 121)
-        rx, ry = [], []
-        for cx, cy, r in cluster_rings:
-            rx.extend((cx + r * np.cos(theta)).tolist())
-            ry.extend((cy + r * np.sin(theta)).tolist())
-            rx.append(np.nan)  # gap so rings stay separate lines
-            ry.append(np.nan)
-        fig.add_trace(go.Scatter(
-            x=rx, y=ry, mode="lines", connectgaps=False,
-            line=dict(color=m.ring_color, width=1, dash="dot"),
-            hoverinfo="skip", showlegend=False))
-    if cluster_centers:
-        fig.add_trace(go.Scatter(
-            x=[ct[0] for ct in cluster_centers],
-            y=[ct[1] for ct in cluster_centers],
-            mode="markers",
-            marker=dict(size=7, color=m.centroid_color, symbol="x"),
-            hoverinfo="skip", showlegend=False))
+    # Highlight overlay for cluster-member points: open rings around each
+    # member (no customdata, so lasso/box selection is unaffected). Drawn after
+    # update_traces so scatter marker styling is untouched.
+    if highlight_ids:
+        hl = map_df[map_df["id"].isin(set(highlight_ids))]
+        if len(hl):
+            fig.add_trace(go.Scatter(
+                x=hl["x"], y=hl["y"], mode="markers",
+                marker=dict(size=marker_size + 6, color="rgba(0,0,0,0)",
+                            line=dict(color=m.highlight_color, width=2)),
+                hoverinfo="skip", showlegend=False))
     if anchor_ring is not None:
         cx, cy, r = anchor_ring
         fig.add_trace(_ring_trace(cx, cy, r, m.anchor_ring_color, 1.5))

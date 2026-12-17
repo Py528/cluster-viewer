@@ -8,34 +8,6 @@ from __future__ import annotations
 import numpy as np
 
 
-def bounding_circle(xs, ys) -> tuple[float, float, float] | None:
-    """(cx, cy, r): centroid + max distance to it. None if degenerate."""
-    xs = np.asarray(xs, dtype=float)
-    ys = np.asarray(ys, dtype=float)
-    if len(xs) == 0:
-        return None
-    cx, cy = float(xs.mean()), float(ys.mean())
-    r = float(np.hypot(xs - cx, ys - cy).max())
-    if r <= 1e-9:
-        return None
-    return cx, cy, r
-
-
-def cluster_ring_specs(df_clustered) -> tuple[list, list]:
-    """One bounding circle per cluster (df_clustered excludes outliers).
-
-    Returns ([(cx, cy, r), ...], [(cx, cy), ...])."""
-    rings, centers = [], []
-    for _, grp in df_clustered.groupby("cluster"):
-        spec = bounding_circle(grp["x"], grp["y"])
-        if spec is None:
-            continue
-        cx, cy, r = spec
-        centers.append((cx, cy))
-        rings.append(spec)
-    return rings, centers
-
-
 def anchor_ring_spec(df, anchor_ids, inside_mask) -> tuple[float, float, float] | None:
     """Ring around the anchor centroid enclosing every inside object."""
     anchor_xy = df.loc[df["id"].isin(anchor_ids), ["x", "y"]]

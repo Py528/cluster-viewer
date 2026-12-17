@@ -29,12 +29,6 @@ def check(name, cond, detail=""):
 
 # ---------------------------------------------------------------- geometry
 print("geometry:")
-cx, cy, r = geometry.bounding_circle([0, 4, 2], [0, 0, 3])
-check("bounding_circle centre", (cx, cy) == (2.0, 1.0), (cx, cy))
-check("bounding_circle radius", abs(r - 5 ** 0.5) < 1e-9, r)  # max dist from (2,1) is sqrt(5)
-check("bounding_circle degenerate", geometry.bounding_circle([1], [1]) is None)
-check("bounding_circle empty", geometry.bounding_circle([], []) is None)
-
 (fx0, fx1), (fy0, fy1) = geometry.full_extent([0.0, 10.0], [-5.0, 5.0], 0.1)
 check("full_extent pad x", abs(fx0 - -1.0) < 1e-6 and abs(fx1 - 11.0) < 1e-6, (fx0, fx1))
 check("full_extent pad y", abs(fy0 - -6.0) < 1e-6 and abs(fy1 - 6.0) < 1e-6, (fy0, fy1))
@@ -71,14 +65,25 @@ check("mapfig customdata ids", list(fig.data[0].customdata[:, 0]) +
       list(fig.data[1].customdata[:, 0]) == [0, 1, 2, 3] or
       sorted(list(fig.data[0].customdata[:, 0]) + list(fig.data[1].customdata[:, 0])) == [0, 1, 2, 3])
 fig2 = mapfig.build_map_figure(mdf, "cluster", x_range=(-5, 5), y_range=(-2, 2),
-                               anchor_ring=(1, 1, 2.0), cluster_rings=[(0, 0, 1.0)],
-                               cluster_centers=[(0, 0)])
+                               anchor_ring=(1, 1, 2.0), highlight_ids=[0, 1])
 check("mapfig x range applied", tuple(fig2.layout.xaxis.range) == (-5, 5),
       fig2.layout.xaxis.range)
 check("mapfig y range applied", tuple(fig2.layout.yaxis.range) == (-2, 2))
-# 3 category scatter traces ("0", "1", "-1") + cluster ring + center marker +
-# anchor ring + anchor centroid = 7
-check("mapfig ring traces added", len(fig2.data) == 7, len(fig2.data))
+# 3 category scatter traces ("0", "1", "-1") + highlight open-ring overlay +
+# anchor ring + anchor centroid = 6
+check("mapfig highlight + anchor traces", len(fig2.data) == 6, len(fig2.data))
+# highlight overlay: exactly one markers trace with a 2px marker line (open
+# ring), carrying no customdata so lasso/box selection is unaffected.
+marker_line = [t for t in fig2.data
+               if getattr(t, "mode", None) == "markers"
+               and getattr(getattr(t, "marker", None), "line", None) is not None
+               and getattr(t.marker.line, "width", None) == 2]
+check("mapfig one highlight open-ring trace", len(marker_line) == 1, len(marker_line))
+if marker_line:
+    check("mapfig highlight coords",
+          list(marker_line[0].x) == [0.0, 1.0] and list(marker_line[0].y) == [0.0, 1.0],
+          (list(marker_line[0].x), list(marker_line[0].y)))
+    check("mapfig highlight no customdata", marker_line[0].customdata is None)
 
 # ---------------------------------------------------------------- filters
 print("filters:")
