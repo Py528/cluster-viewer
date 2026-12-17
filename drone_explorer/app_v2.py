@@ -142,8 +142,7 @@ else:
     fig = mapfig.build_map_figure(
         map_df, color_by,
         x_range=view["x"], y_range=view["y"],
-        centroid=radius_res.centroid,
-        radius=radius_res.radius,
+        circles=radius_res.circles,
     )
     event = st.plotly_chart(
         fig, use_container_width=True, key=state.chart_key(),

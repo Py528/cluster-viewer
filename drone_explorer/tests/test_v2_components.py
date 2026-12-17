@@ -65,7 +65,7 @@ check("mapfig customdata ids", list(fig.data[0].customdata[:, 0]) +
       list(fig.data[1].customdata[:, 0]) == [0, 1, 2, 3] or
       sorted(list(fig.data[0].customdata[:, 0]) + list(fig.data[1].customdata[:, 0])) == [0, 1, 2, 3])
 fig2 = mapfig.build_map_figure(mdf, "cluster", x_range=(-5, 5), y_range=(-2, 2),
-                               centroid=(1, 1), radius=2.0)
+                               circles=[(1, 1, 2.0)])
 check("mapfig x range applied", tuple(fig2.layout.xaxis.range) == (-5, 5),
       fig2.layout.xaxis.range)
 check("mapfig y range applied", tuple(fig2.layout.yaxis.range) == (-2, 2))

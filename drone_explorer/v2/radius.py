@@ -1,12 +1,15 @@
-"""Radius tool sidebar component: pick a cluster, mark its 2D centroid, draw a
-single circle of radius r, and keep/remove points by 2D distance to the
-centroid. Pure geometry in MAP space (x/y), not embedding space.
+"""Radius tool sidebar component: optionally draw a circle around cluster
+centroid(s) and keep/remove points by 2D distance to the centroid.
 
-Depends on: constants, config, numpy, pandas, streamlit.
+Scope is either a single cluster (incl. -1 outliers) or ALL clusters at once
+(each point compared to its own cluster's centroid). The whole feature is
+default OFF so nothing is drawn/filtered until the user enables it.
+
+Depends on: config, numpy, pandas, streamlit.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -18,17 +21,24 @@ from .config import cfg
 @dataclass
 class RadiusResult:
     shown: pd.DataFrame
-    centroid: tuple | None = None   # (cx, cy) of selected cluster, map space
-    radius: float | None = None     # circle radius in map units
+    circles: list = field(default_factory=list)  # [(cx, cy, r), ...] to draw
+    radius: float | None = None
     inside_count: int = 0
     outside_count: int = 0
+
+
+def _centroid(df_all: pd.DataFrame, g: int) -> tuple | None:
+    pts = df_all[df_all["cluster"] == g]
+    if pts.empty:
+        return None
+    return (float(pts["x"].mean()), float(pts["y"].mean()))
 
 
 def render(df_all: pd.DataFrame, shown: pd.DataFrame) -> RadiusResult:
     with st.sidebar.expander("Radius tool", expanded=True):
         r_cfg = cfg().radius
-        cluster_numbers = sorted([c for c in df_all["cluster"].unique() if c != -1])
-        cluster = st.selectbox("Cluster", cluster_numbers, index=0)
+        enabled = st.toggle("Enable cluster circle", value=False)
+        scope = st.selectbox("Scope", ["single cluster", "all clusters"])
         radius = st.slider("Radius (map units)", 0.1, float(r_cfg.radius_max),
                            float(r_cfg.radius_default), 0.05)
         apply_filter = st.toggle("Apply radius filter", value=False)
@@ -36,16 +46,33 @@ def render(df_all: pd.DataFrame, shown: pd.DataFrame) -> RadiusResult:
                         label_visibility="collapsed")
 
         result = RadiusResult(shown=shown, radius=radius)
-
-        pts = df_all[df_all["cluster"] == cluster]
-        if pts.empty:
-            st.info("No points in this cluster.")
+        if not enabled:
             return result
-        cx, cy = float(pts["x"].mean()), float(pts["y"].mean())
-        result.centroid = (cx, cy)
 
-        dist = np.hypot(shown["x"].to_numpy() - cx, shown["y"].to_numpy() - cy)
-        inside = dist <= radius
+        cluster_numbers = sorted(df_all["cluster"].unique())  # includes -1
+        if scope == "single cluster":
+            groups = [st.selectbox("Cluster", cluster_numbers, index=0)]
+        else:
+            groups = list(cluster_numbers)
+
+        cent_of = {g: _centroid(df_all, g) for g in groups}
+        cent_of = {g: c for g, c in cent_of.items() if c is not None}
+        result.circles = [(*c, radius) for c in cent_of.values()]
+        if not cent_of:
+            st.info("No points for the selected cluster(s).")
+            return result
+
+        # inside = 2D distance from each shown point to the relevant centroid
+        if scope == "single cluster":
+            cx, cy = next(iter(cent_of.values()))
+            dist = np.hypot(shown["x"].to_numpy() - cx, shown["y"].to_numpy() - cy)
+            inside = dist <= radius
+        else:  # all clusters: each point vs its own cluster centroid
+            cx = shown["cluster"].map({g: c[0] for g, c in cent_of.items()})
+            cy = shown["cluster"].map({g: c[1] for g, c in cent_of.items()})
+            dist = np.hypot(shown["x"] - cx, shown["y"] - cy)
+            inside = (dist <= radius).fillna(False).to_numpy()
+
         result.inside_count = int(inside.sum())
         result.outside_count = int(len(shown) - result.inside_count)
         st.caption(f"**{result.inside_count}** inside · "
@@ -60,9 +87,9 @@ def render(df_all: pd.DataFrame, shown: pd.DataFrame) -> RadiusResult:
 
 
 def render_ring_captions(result: RadiusResult) -> None:
-    """Circle/centroid legend line for the main area (after the map chart)."""
-    if result.centroid is not None:
-        st.caption(f"× marks the cluster centroid; the circle (r = "
-                   f"{result.radius:.2f} map units) splits inside "
+    """Circle legend line for the main area (after the map chart)."""
+    if result.circles:
+        st.caption(f"× marks each cluster centroid; the circle(s) (r = "
+                   f"{result.radius:.2f} map units) split inside "
                    f"({result.inside_count:,}) vs outside "
                    f"({result.outside_count:,}) by 2D distance.")

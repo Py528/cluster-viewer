@@ -14,14 +14,14 @@ from .config import cfg
 
 def build_map_figure(map_df, color_by: str, *,
                      x_range=None, y_range=None,
-                     centroid=None, radius=None,
+                     circles=None,
                      marker_size=None, height=None) -> go.Figure:
     """map_df must have x, y, id, drone_type, cluster columns and `color_by`.
 
-    centroid: (cx, cy) in map space; with `radius` draws a single circle shape
-    (the radius boundary) plus an × centroid marker, and forces equal aspect
-    (scaleanchor) so the circle renders round. x_range/y_range: explicit axis
-    ranges (zoom), None = autoscale. marker_size/height: None -> super_config.
+    circles: list of (cx, cy, r); for each draws a circle shape (radius
+    boundary) + an × centroid marker, and forces equal aspect (scaleanchor) so
+    circles render round. x_range/y_range: explicit axis ranges (zoom), None =
+    autoscale. marker_size/height: None -> super_config.
     """
     m = cfg().map
     palette = cfg().appearance.palette
@@ -58,18 +58,17 @@ def build_map_figure(map_df, color_by: str, *,
     if y_range is not None:
         fig.update_yaxes(range=[y_range[0], y_range[1]])
 
-    # Radius tool overlay: one circle (radius boundary) around the cluster
-    # centroid + an × marker at the centroid. Equal aspect (scaleanchor) keeps
-    # the circle round instead of an oval.
-    if centroid is not None and radius:
-        cx, cy = centroid
-        fig.add_shape(type="circle", x0=cx - radius, y0=cy - radius,
-                      x1=cx + radius, y1=cy + radius,
-                      line=dict(color=m.circle_color, width=2),
-                      fillcolor="rgba(0,0,0,0)")
-        fig.add_trace(go.Scatter(
-            x=[cx], y=[cy], mode="markers",
-            marker=dict(size=10, color=m.centroid_color, symbol="x"),
-            hovertemplate="cluster centroid<extra></extra>", showlegend=False))
+    # Radius tool overlay: a circle (radius boundary) + × centroid marker per
+    # circle spec. Equal aspect (scaleanchor) keeps circles round.
+    if circles:
+        for cx, cy, r in circles:
+            fig.add_shape(type="circle", x0=cx - r, y0=cy - r,
+                          x1=cx + r, y1=cy + r,
+                          line=dict(color=m.circle_color, width=2),
+                          fillcolor="rgba(0,0,0,0)")
+            fig.add_trace(go.Scatter(
+                x=[cx], y=[cy], mode="markers",
+                marker=dict(size=10, color=m.centroid_color, symbol="x"),
+                hovertemplate="cluster centroid<extra></extra>", showlegend=False))
         fig.update_yaxes(scaleanchor="x", scaleratio=1)
     return fig
