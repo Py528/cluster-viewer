@@ -53,4 +53,23 @@
   make_fake_data; 200/200 match. brightness in [0,255], sharpness >= 0.
 
 ## Task 4 - step2_attributes.py add position and type
-- status: pending
+- status: PASS
+- command: `../.venv/bin/python step2_attributes.py` then check script
+- output:
+  ```
+  device: mps
+  rows updated: 200
+  color counts: {'red': 60, 'white': 49, 'black': 49, 'blue': 42}
+  position counts: {'flying': 165, 'unsure': 35}
+  drone_type counts: {'unsure': 171, 'quadcopter': 28, 'fixed-wing': 1}
+  position_conf range: 0.504 0.976
+  type_conf range: 0.332 0.792
+  TASK4 CHECK PASSED
+  ```
+- check: position in {ground,flying,unsure}, drone_type in the 5 allowed values,
+  confs in [0,1], no nulls. Guesses are noisy on fake plus-shape drones, as
+  expected; the Edit tab exists for corrections.
+- device: mps (override 2: cuda > mps > cpu; inputs moved to device, .cpu()
+  before reading probs).
+- note: my first check-script version had a column-naming bug (KeyError
+  'drone_conf'); fixed the check script, not the data (1 attempt).
