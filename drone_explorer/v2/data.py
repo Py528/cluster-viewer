@@ -64,6 +64,7 @@ def _placeholder_data() -> tuple[pd.DataFrame, np.ndarray]:
         "drone_type": drone_types,
         "type_conf": rng.uniform(0.3, 1.0, size=n),
         "cluster": clusters,
+        "excluded": "no",
         "x": xs.astype(float),
         "y": ys.astype(float),
     })
@@ -72,15 +73,26 @@ def _placeholder_data() -> tuple[pd.DataFrame, np.ndarray]:
 
 def _apply_corrections(df: pd.DataFrame) -> pd.DataFrame:
     if not C.CORRECTIONS_CSV.exists():
+        df = df.copy()
+        if "excluded" not in df.columns:
+            df["excluded"] = "no"
         return df
     try:
         corr = pd.read_csv(C.CORRECTIONS_CSV, dtype={"id": int, "column": str, "value": str})
     except Exception:
         return df
+    df = df.copy()
     for _, row in corr.iterrows():
         oid, col, val = int(row["id"]), str(row["column"]), str(row["value"])
-        if col in df.columns and 0 <= oid < len(df):
+        if col == "excluded":
+            if "excluded" not in df.columns:
+                df["excluded"] = "no"
+            if 0 <= oid < len(df):
+                df.loc[df["id"] == oid, "excluded"] = val
+        elif col in df.columns and 0 <= oid < len(df):
             df.loc[df["id"] == oid, col] = val
+    if "excluded" not in df.columns:
+        df["excluded"] = "no"
     return df
 
 

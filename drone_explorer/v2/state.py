@@ -17,6 +17,8 @@ def ensure_defaults() -> None:
         st.session_state.map_view = {"x": None, "y": None}
     if "map_key_seed" not in st.session_state:
         st.session_state.map_key_seed = 0
+    if "edit_batches" not in st.session_state:
+        st.session_state.edit_batches = []  # LIFO stack of applied correction batches
 
 
 # ---- selection ----
@@ -63,3 +65,17 @@ def chart_key() -> str:
     """Key of the map plotly widget; changes when clear_selection bumps the
     seed, which force-rebuilds the widget and drops its client-side outline."""
     return f"map_{st.session_state.map_key_seed}"
+
+
+# ---- edit undo stack ----
+
+def push_edit_batch(batch: list) -> None:
+    st.session_state.edit_batches.append(list(batch))
+
+
+def pop_edit_batch() -> list | None:
+    return st.session_state.edit_batches.pop() if st.session_state.edit_batches else None
+
+
+def has_edit_batch() -> bool:
+    return bool(st.session_state.edit_batches)

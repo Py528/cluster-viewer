@@ -137,6 +137,42 @@ _r0 = pd.read_parquet(ROOT / "data" / "objects.parquet").iloc[0]
 _img = thumbs.get_thumb(_r0, "full_mask")
 check("thumbs full_mask returns an image", _img is not None and _img.size[0] > 0)
 
+# ---------------------------------------------------------------- edit (excluded / undo)
+print("edit:")
+from v2.tabs import edit  # noqa: E402
+
+check("edit _FIELDS has excluded yes/no",
+      edit._FIELDS.get("excluded") == ["yes", "no"])
+fdf2 = fdf.copy()
+fdf2["excluded"] = ["no", "yes", "no", "yes"]
+s_ex = filters.FilterSelections(brightness=(0.0, 255.0), sharpness=(0.0, 10.0),
+                                area=(0.0, 1.0))
+out_h = filters.apply_filters(fdf2, s_ex)
+check("excluded hidden by default", list(out_h["id"]) == [0, 2], list(out_h["id"]))
+s_ex.show_excluded = True
+out_s = filters.apply_filters(fdf2, s_ex)
+check("excluded shown when toggled", list(out_s["id"]) == [0, 1, 2, 3], list(out_s["id"]))
+# undo helper: drops trailing k data lines, keeps header
+check("undo drops trailing lines", edit._drop_last_lines(
+    ["id,column,value", "0,a,b", "1,c,d"], 1) == ["id,column,value", "0,a,b"])
+check("undo to header-only -> None", edit._drop_last_lines(
+    ["id,column,value", "0,a,b"], 1) is None)
+# functional: append writes header + rows to a temp CSV (path restored after)
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+_tmp = Path(tempfile.mkdtemp()) / "corr.csv"
+_orig = edit.CORRECTIONS_CSV
+edit.CORRECTIONS_CSV = _tmp
+try:
+    edit._append_corrections([(0, "color", "red"), (1, "color", "blue")])
+    _lines = _tmp.read_text().splitlines()
+    check("append writes header + rows",
+          _lines[0] == "id,column,value" and len(_lines) == 3, _lines)
+    check("appended rows match batch",
+          _lines[1:] == ["0,color,red", "1,color,blue"], _lines[1:])
+finally:
+    edit.CORRECTIONS_CSV = _orig
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
@@ -157,6 +193,9 @@ if not at.exception:
           any(s.label == "Inspect object (full image + mask outline)"
               for s in at.selectbox),
           [s.label for s in at.selectbox])
+    check("edit scope radio present",
+          any(r.label == "Apply correction to" for r in at.radio),
+          [r.label for r in at.radio])
     check("area filters present",
           {n.label for n in at.number_input} >= {"Min area (mask px / image px)",
                                                  "Max area (mask px / image px)"})

@@ -24,6 +24,7 @@ class FilterSelections:
     brightness: tuple = None
     sharpness: tuple = None
     area: tuple = None
+    show_excluded: bool = False  # False = excluded objects hidden (default)
 
 
 def render(df_all: pd.DataFrame) -> tuple[FilterSelections, str]:
@@ -65,6 +66,10 @@ def render(df_all: pd.DataFrame) -> tuple[FilterSelections, str]:
                                   min_value=f.area_min, max_value=f.area_max,
                                   step=f.area_step, format=f.area_format, value=a_hi,
                                   help=area_help))
+        s.show_excluded = st.toggle(
+            "Show excluded", value=False,
+            help="Excluded objects are hidden by default. Turn on to reveal "
+                 "them (set 'excluded' in the Edit tab).")
     color_by = st.sidebar.selectbox("Color map by", cfg().appearance.color_by)
     return s, color_by
 
@@ -87,4 +92,6 @@ def apply_filters(df_all: pd.DataFrame, s: FilterSelections) -> pd.DataFrame:
     mask &= df_all["brightness"].between(*s.brightness)
     mask &= df_all["sharpness"].between(*s.sharpness)
     mask &= df_all["area_frac"].between(*s.area)
+    if not s.show_excluded and "excluded" in df_all.columns:
+        mask &= df_all["excluded"].astype(str) != "yes"
     return df_all[mask].copy()
