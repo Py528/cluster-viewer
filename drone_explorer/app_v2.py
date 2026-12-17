@@ -163,6 +163,9 @@ else:
             sel_count = len(picked)
 
     radius.render_ring_captions(radius_res)
+    st.caption("Legend double-click only hides traces in this chart; to scope "
+               "every view (gallery, charts, …) to one or more clusters use the "
+               "sidebar **Cluster** filter.")
 
 # Clear-selection button: rendered here (after any selection update) so its
 # disabled state always matches the live selection.
