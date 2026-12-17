@@ -46,7 +46,7 @@ try:
     c = config.cfg()
     check("missing file -> gallery.cols default", c.gallery.cols == 6, c.gallery.cols)
     check("missing file -> marker_size default", c.map.marker_size == 5)
-    check("missing file -> threshold default", c.radius.threshold_default == 0.7)
+    check("missing file -> radius_default default", c.radius.radius_default == 1.0)
     check("missing file -> knn_k default", c.analysis.knn_k == 10)
 
     # --- 2. modified file -> merged over defaults -----------------
@@ -55,7 +55,7 @@ try:
         "gallery": {"cols": 3, "per_page": 10},
         "map": {"marker_size": 9, "height": 700},
         "appearance": {"palette": ["#111111", "#222222"]},
-        "radius": {"threshold_default": 0.3},
+        "radius": {"radius_default": 0.3},
         "filters": {"brightness_max": 100.0},
     }))
     reload()
@@ -63,7 +63,7 @@ try:
     check("merged gallery.cols", c.gallery.cols == 3 and c.gallery.per_page == 10)
     check("merged map.marker_size/height", c.map.marker_size == 9 and c.map.height == 700)
     check("merged palette", c.appearance.palette == ["#111111", "#222222"])
-    check("merged radius", c.radius.threshold_default == 0.3)
+    check("merged radius", c.radius.radius_default == 0.3)
     check("merged filters.brightness_max", c.filters.brightness_max == 100.0)
     check("untouched map.sample_limit keeps default", c.map.sample_limit == 20000)
     check("untouched analysis.knn_k keeps default", c.analysis.knn_k == 10)

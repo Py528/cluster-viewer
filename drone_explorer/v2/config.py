@@ -37,9 +37,8 @@ def _defaults() -> dict:
             "extent_pad_frac": C.EXTENT_PAD_FRAC,
             "marker_size": 5,
             "height": 520,
-            "anchor_ring_color": "rgba(120, 120, 120, 0.55)",
-            "anchor_centroid_color": "rgba(120, 120, 120, 0.8)",
-            "highlight_color": "#222222",
+            "circle_color": "#222222",
+            "centroid_color": "#d62728",
         },
         "filters": {
             "brightness_min": 0.0,
@@ -50,7 +49,8 @@ def _defaults() -> dict:
             "area_format": "%.5f",
         },
         "radius": {
-            "threshold_default": 0.7,
+            "radius_default": 1.0,
+            "radius_max": 5.0,
         },
         "gallery": {
             "per_page": C.GALLERY_PER_PAGE,

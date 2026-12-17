@@ -65,25 +65,29 @@ check("mapfig customdata ids", list(fig.data[0].customdata[:, 0]) +
       list(fig.data[1].customdata[:, 0]) == [0, 1, 2, 3] or
       sorted(list(fig.data[0].customdata[:, 0]) + list(fig.data[1].customdata[:, 0])) == [0, 1, 2, 3])
 fig2 = mapfig.build_map_figure(mdf, "cluster", x_range=(-5, 5), y_range=(-2, 2),
-                               anchor_ring=(1, 1, 2.0), highlight_ids=[0, 1])
+                               centroid=(1, 1), radius=2.0)
 check("mapfig x range applied", tuple(fig2.layout.xaxis.range) == (-5, 5),
       fig2.layout.xaxis.range)
 check("mapfig y range applied", tuple(fig2.layout.yaxis.range) == (-2, 2))
-# 3 category scatter traces ("0", "1", "-1") + highlight halo (2 outlines) +
-# anchor ring + anchor centroid = 7
-check("mapfig highlight + anchor traces", len(fig2.data) == 7, len(fig2.data))
-# highlight overlay: two transparent-fill marker traces (dark outer + light
-# inner halo), carrying no customdata so lasso/box selection is unaffected.
-marker_line = [t for t in fig2.data
-               if getattr(t, "mode", None) == "markers"
-               and getattr(getattr(t, "marker", None), "color", None)
-               == "rgba(0,0,0,0)"]
-check("mapfig two highlight halo traces", len(marker_line) == 2, len(marker_line))
-if marker_line:
-    check("mapfig highlight coords",
-          list(marker_line[0].x) == [0.0, 1.0] and list(marker_line[0].y) == [0.0, 1.0],
-          (list(marker_line[0].x), list(marker_line[0].y)))
-    check("mapfig highlight no customdata", marker_line[0].customdata is None)
+# 3 category scatter traces ("0", "1", "-1") + 1 centroid × marker = 4
+check("mapfig centroid + category traces", len(fig2.data) == 4, len(fig2.data))
+# one circle shape around the centroid, bounds cx±r / cy±r
+check("mapfig one circle shape", len(fig2.layout.shapes) == 1,
+      len(fig2.layout.shapes))
+if fig2.layout.shapes:
+    s = fig2.layout.shapes[0]
+    check("mapfig circle bounds",
+          (round(s.x0, 6), round(s.y0, 6), round(s.x1, 6), round(s.y1, 6))
+          == (-1.0, -1.0, 3.0, 3.0), (s.x0, s.y0, s.x1, s.y1))
+cent = [t for t in fig2.data
+        if getattr(getattr(t, "marker", None), "symbol", None) == "x"]
+check("mapfig centroid marker at (cx, cy)",
+      len(cent) == 1 and list(cent[0].x) == [1.0] and list(cent[0].y) == [1.0],
+      (len(cent), list(cent[0].x) if cent else None))
+# equal aspect so the circle renders round
+check("mapfig scaleanchor equal aspect",
+      fig2.layout.yaxis.scaleanchor == "x" and fig2.layout.yaxis.scaleratio == 1,
+      (fig2.layout.yaxis.scaleanchor, fig2.layout.yaxis.scaleratio))
 
 # ---------------------------------------------------------------- filters
 print("filters:")

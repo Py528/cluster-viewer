@@ -1,35 +1,27 @@
 """Build the map figure. Pure function: dataframe in, plotly figure out.
 
-Depends on: constants (palette only) + plotly/numpy.
+Depends on: constants (palette only) + plotly.
 """
 from __future__ import annotations
 
-import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 
 from .config import cfg
 
 
-def _ring_trace(cx: float, cy: float, r: float, color: str, width: float,
-                **style) -> go.Scatter:
-    theta = np.linspace(0.0, 2.0 * np.pi, 121)
-    return go.Scatter(
-        x=cx + r * np.cos(theta), y=cy + r * np.sin(theta), mode="lines",
-        line=dict(color=color, width=width, dash="dot"),
-        hoverinfo="skip", showlegend=False, **style)
 
 
 def build_map_figure(map_df, color_by: str, *,
                      x_range=None, y_range=None,
-                     anchor_ring=None, highlight_ids=None,
+                     centroid=None, radius=None,
                      marker_size=None, height=None) -> go.Figure:
     """map_df must have x, y, id, drone_type, cluster columns and `color_by`.
 
-    anchor_ring: (cx, cy, r) or None. highlight_ids: iterable of object ids to
-    emphasise with an open-ring overlay (no customdata -> selection unaffected).
-    x_range/y_range: explicit axis ranges (zoom), None = autoscale.
-    marker_size/height: None -> values from super_config.json (map section).
+    centroid: (cx, cy) in map space; with `radius` draws a single circle shape
+    (the radius boundary) plus an × centroid marker, and forces equal aspect
+    (scaleanchor) so the circle renders round. x_range/y_range: explicit axis
+    ranges (zoom), None = autoscale. marker_size/height: None -> super_config.
     """
     m = cfg().map
     palette = cfg().appearance.palette
@@ -66,30 +58,18 @@ def build_map_figure(map_df, color_by: str, *,
     if y_range is not None:
         fig.update_yaxes(range=[y_range[0], y_range[1]])
 
-    # Highlight overlay for cluster-member points: open rings around each
-    # member (no customdata, so lasso/box selection is unaffected). Drawn after
-    # update_traces so scatter marker styling is untouched.
-    if highlight_ids:
-        hl = map_df[map_df["id"].isin(set(highlight_ids))]
-        if len(hl):
-            # Two concentric outlines (dark outer + light inner) so the ring is
-            # legible on both light and dark plot backgrounds — a single dark
-            # ring vanishes under a dark Streamlit theme, a light one on white.
-            fig.add_trace(go.Scatter(
-                x=hl["x"], y=hl["y"], mode="markers",
-                marker=dict(size=marker_size + 7, color="rgba(0,0,0,0)",
-                            line=dict(color=m.highlight_color, width=3)),
-                hoverinfo="skip", showlegend=False))
-            fig.add_trace(go.Scatter(
-                x=hl["x"], y=hl["y"], mode="markers",
-                marker=dict(size=marker_size + 5, color="rgba(0,0,0,0)",
-                            line=dict(color="#ffffff", width=1.5)),
-                hoverinfo="skip", showlegend=False))
-    if anchor_ring is not None:
-        cx, cy, r = anchor_ring
-        fig.add_trace(_ring_trace(cx, cy, r, m.anchor_ring_color, 1.5))
+    # Radius tool overlay: one circle (radius boundary) around the cluster
+    # centroid + an × marker at the centroid. Equal aspect (scaleanchor) keeps
+    # the circle round instead of an oval.
+    if centroid is not None and radius:
+        cx, cy = centroid
+        fig.add_shape(type="circle", x0=cx - radius, y0=cy - radius,
+                      x1=cx + radius, y1=cy + radius,
+                      line=dict(color=m.circle_color, width=2),
+                      fillcolor="rgba(0,0,0,0)")
         fig.add_trace(go.Scatter(
             x=[cx], y=[cy], mode="markers",
-            marker=dict(size=8, color=m.anchor_centroid_color, symbol="x"),
-            hovertemplate="radius centroid<extra></extra>", showlegend=False))
+            marker=dict(size=10, color=m.centroid_color, symbol="x"),
+            hovertemplate="cluster centroid<extra></extra>", showlegend=False))
+        fig.update_yaxes(scaleanchor="x", scaleratio=1)
     return fig

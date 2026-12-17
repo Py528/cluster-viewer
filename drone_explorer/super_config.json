@@ -2,15 +2,14 @@
   "_help": "Edit any value and it applies on the next interaction (no restart). Missing keys, extra keys, wrong types and malformed JSON all fall back to defaults — the app never breaks. Keys starting with '_' are ignored.",
 
   "map": {
-    "_help": "Object map (2D embedding) behaviour. highlight_color draws open rings around the member points of the clusters chosen in the radius tool.",
+    "_help": "Object map (2D embedding) behaviour. circle_color draws the radius circle around the selected cluster centroid; centroid_color marks the centroid with an ×.",
     "sample_limit": 20000,
     "zoom_factor": 0.6,
     "extent_pad_frac": 0.05,
     "marker_size": 5,
     "height": 520,
-    "anchor_ring_color": "rgba(120, 120, 120, 0.55)",
-    "anchor_centroid_color": "rgba(120, 120, 120, 0.8)",
-    "highlight_color": "#222222"
+    "circle_color": "#222222",
+    "centroid_color": "#d62728"
   },
 
   "filters": {
@@ -24,8 +23,9 @@
   },
 
   "radius": {
-    "_help": "Radius tool defaults. threshold_default is the similarity slider start. (keep/remove mode is functional, not configurable.)",
-    "threshold_default": 0.7
+    "_help": "Radius tool defaults. radius_default/radius_max bound the radius slider (map units). (keep/remove mode is functional, not configurable.)",
+    "radius_default": 1.0,
+    "radius_max": 5.0
   },
 
   "gallery": {

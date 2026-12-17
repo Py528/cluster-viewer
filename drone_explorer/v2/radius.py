@@ -1,89 +1,68 @@
-"""Radius tool sidebar component: anchor + threshold keep/remove, plus the
-ring geometry the map draws.
+"""Radius tool sidebar component: pick a cluster, mark its 2D centroid, draw a
+single circle of radius r, and keep/remove points by 2D distance to the
+centroid. Pure geometry in MAP space (x/y), not embedding space.
 
-Depends on: constants, geometry, analysis.
+Depends on: constants, config, numpy, pandas, streamlit.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from . import analysis, geometry
 from .config import cfg
 
 
 @dataclass
 class RadiusResult:
     shown: pd.DataFrame
-    sims: np.ndarray | None = None      # similarity vector, None = tool off
-    ring_spec: tuple | None = None      # (cx, cy, r) anchor ring
-    highlight_ids: list = field(default_factory=list)  # member points to emphasise
+    centroid: tuple | None = None   # (cx, cy) of selected cluster, map space
+    radius: float | None = None     # circle radius in map units
     inside_count: int = 0
+    outside_count: int = 0
 
 
-def render(df_all: pd.DataFrame, emb: np.ndarray, shown: pd.DataFrame,
-           selected_ids: list) -> RadiusResult:
+def render(df_all: pd.DataFrame, shown: pd.DataFrame) -> RadiusResult:
     with st.sidebar.expander("Radius tool", expanded=True):
-        r = cfg().radius
+        r_cfg = cfg().radius
         cluster_numbers = sorted([c for c in df_all["cluster"].unique() if c != -1])
-        anchor_mode = st.selectbox("Anchor", ["none", "current selection"] +
-                                   [f"cluster {c}" for c in cluster_numbers])
-        threshold = st.slider("Similarity threshold", 0.0, 1.0,
-                              r.threshold_default, 0.01)
-        # Mode is functional (the keep/remove branch keys off these exact
-        # strings), so it stays hardcoded — not a config knob.
+        cluster = st.selectbox("Cluster", cluster_numbers, index=0)
+        radius = st.slider("Radius (map units)", 0.1, float(r_cfg.radius_max),
+                           float(r_cfg.radius_default), 0.05)
+        apply_filter = st.toggle("Apply radius filter", value=False)
         mode = st.radio("Mode", ["keep inside", "remove inside"], horizontal=True,
                         label_visibility="collapsed")
-        # Rings around cluster centroids were misleading (the radius lives in
-        # embedding space, a 2D circle misrepresents it). Instead, let the user
-        # emphasise member points of chosen clusters on the map.
-        highlight_clusters = st.multiselect(
-            "Highlight cluster members", cluster_numbers,
-            help="Emphasise the member points of these clusters on the map")
 
-        result = RadiusResult(shown=shown)
+        result = RadiusResult(shown=shown, radius=radius)
 
-        anchor_ids: tuple[int, ...] = ()
-        if anchor_mode == "current selection":
-            anchor_ids = tuple(selected_ids)
-        elif anchor_mode.startswith("cluster "):
-            c = int(anchor_mode.split()[-1])
-            anchor_ids = tuple(df_all.loc[df_all["cluster"] == c, "id"].tolist())
+        pts = df_all[df_all["cluster"] == cluster]
+        if pts.empty:
+            st.info("No points in this cluster.")
+            return result
+        cx, cy = float(pts["x"].mean()), float(pts["y"].mean())
+        result.centroid = (cx, cy)
 
-        radius_skip = anchor_mode == "current selection" and not anchor_ids
-        if anchor_mode != "none" and not radius_skip:
-            sims = analysis.similarity_to(emb, anchor_ids)
-            inside_mask = sims >= threshold
-            result.sims = sims
-            result.inside_count = int(inside_mask.sum())
-            st.caption(f"**{result.inside_count}** objects are inside the radius")
+        dist = np.hypot(shown["x"].to_numpy() - cx, shown["y"].to_numpy() - cy)
+        inside = dist <= radius
+        result.inside_count = int(inside.sum())
+        result.outside_count = int(len(shown) - result.inside_count)
+        st.caption(f"**{result.inside_count}** inside · "
+                   f"**{result.outside_count}** outside (r = {radius:.2f})")
+
+        if apply_filter:
             if mode == "keep inside":
-                result.shown = shown[inside_mask[shown["id"].to_numpy()]]
+                result.shown = shown[inside]
             else:
-                result.shown = shown[~inside_mask[shown["id"].to_numpy()]]
-            if result.inside_count > 0:
-                spec = geometry.anchor_ring_spec(df_all, anchor_ids, inside_mask)
-                result.ring_spec = spec
-        elif radius_skip:
-            st.info("Select objects on the map first to use them "
-                    "as the radius anchor.")
-
-        if highlight_clusters:
-            result.highlight_ids = df_all.loc[
-                df_all["cluster"].isin(highlight_clusters), "id"].tolist()
+                result.shown = shown[~inside]
     return result
 
 
 def render_ring_captions(result: RadiusResult) -> None:
-    """Ring/highlight legend lines for the main area (after the map chart)."""
-    if result.highlight_ids:
-        st.caption(f"Open rings highlight the member points of the selected "
-                   f"cluster(s) ({len(result.highlight_ids):,} objects).")
-    if result.ring_spec is not None:
-        st.caption(f"Dotted ring: circle around the anchor centroid enclosing "
-                   f"all {result.inside_count} objects inside the radius "
-                   f"(r = {result.ring_spec[2]:.2f} map units). 2D distance "
-                   "only approximates embedding similarity.")
+    """Circle/centroid legend line for the main area (after the map chart)."""
+    if result.centroid is not None:
+        st.caption(f"× marks the cluster centroid; the circle (r = "
+                   f"{result.radius:.2f} map units) splits inside "
+                   f"({result.inside_count:,}) vs outside "
+                   f"({result.outside_count:,}) by 2D distance.")

@@ -19,10 +19,10 @@ the browser suite in tests/):
     empty); clearing happens via the key-bumped "Clear selection" button.
   * Map zoom: scroll wheel (plotly config) + Zoom in/out/Reset buttons whose
     range lives in v2.state and is applied to the figure axes (v2.mapfig).
-  * Radius tool draws a faint dotted bounding-circle ring around the anchor
-    centroid. Cluster membership is emphasised by highlighting member points
-    (open rings), not circles — the radius lives in embedding space, so a 2D
-    circle would misrepresent it (v2.mapfig).
+  * Radius tool: pick a cluster -> an × marks its 2D centroid and one circle
+    (radius r) is drawn around it; keep/remove points by 2D distance to the
+    centroid (inside/outside counts shown). Equal aspect (scaleanchor) keeps
+    the circle round (v2.radius + v2.mapfig).
   * Area filter: min/max number inputs over the NORMALIZED detection area
     (area_frac = (bw/img_w)*(bh/img_h), fraction of image area), matching the
     0..1 scale the YOLO detections are normalized to — no denormalization.
@@ -72,7 +72,7 @@ shown = filters.apply_filters(df_all, sel)
 # Radius tool
 # ---------------------------------------------------------------------------
 
-radius_res = radius.render(df_all, emb, shown, state.get_selection())
+radius_res = radius.render(df_all, shown)
 shown = radius_res.shown
 
 # ---------------------------------------------------------------------------
@@ -142,8 +142,8 @@ else:
     fig = mapfig.build_map_figure(
         map_df, color_by,
         x_range=view["x"], y_range=view["y"],
-        anchor_ring=radius_res.ring_spec,
-        highlight_ids=radius_res.highlight_ids,
+        centroid=radius_res.centroid,
+        radius=radius_res.radius,
     )
     event = st.plotly_chart(
         fig, use_container_width=True, key=state.chart_key(),
@@ -184,7 +184,7 @@ cluster_numbers = sorted([c for c in df_all["cluster"].unique() if c != -1])
 with tab_overview:
     overview.render(df_all, emb)
 with tab_gallery:
-    gallery.render(shown, radius_res.sims, state.get_selection())
+    gallery.render(shown, None, state.get_selection())
 with tab_charts:
     charts.render(shown, df_all, emb)
 with tab_path:
