@@ -1,0 +1,14 @@
+streamlit>=1.35
+plotly
+pandas
+pyarrow
+numpy
+scipy
+scikit-learn>=1.3
+umap-learn
+opencv-python
+pillow
+pycocotools
+torch
+torchvision
+open_clip_torch
