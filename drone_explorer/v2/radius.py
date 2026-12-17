@@ -57,7 +57,8 @@ def render(df_all: pd.DataFrame, shown: pd.DataFrame) -> RadiusResult:
 
         cent_of = {g: _centroid(df_all, g) for g in groups}
         cent_of = {g: c for g, c in cent_of.items() if c is not None}
-        result.circles = [(*c, radius) for c in cent_of.values()]
+        # (cx, cy, r, cluster) so the map can tag each centroid × for clicks.
+        result.circles = [(*c, radius, g) for g, c in cent_of.items()]
         if not cent_of:
             st.info("No points for the selected cluster(s).")
             return result

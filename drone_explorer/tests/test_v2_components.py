@@ -65,7 +65,7 @@ check("mapfig customdata ids", list(fig.data[0].customdata[:, 0]) +
       list(fig.data[1].customdata[:, 0]) == [0, 1, 2, 3] or
       sorted(list(fig.data[0].customdata[:, 0]) + list(fig.data[1].customdata[:, 0])) == [0, 1, 2, 3])
 fig2 = mapfig.build_map_figure(mdf, "cluster", x_range=(-5, 5), y_range=(-2, 2),
-                               circles=[(1, 1, 2.0)])
+                               circles=[(1, 1, 2.0, 7)])
 check("mapfig x range applied", tuple(fig2.layout.xaxis.range) == (-5, 5),
       fig2.layout.xaxis.range)
 check("mapfig y range applied", tuple(fig2.layout.yaxis.range) == (-2, 2))
@@ -317,6 +317,11 @@ _spec = geometry.anchor_ring_spec(_gdf, (0, 1), [True, True, True, True])
 check("anchor_ring_spec centroid+radius",
       _spec is not None and abs(_spec[0] - 1.0) < 1e-6 and abs(_spec[1] - 0.0) < 1e-6
       and abs(_spec[2] - 1.0) < 1e-6, _spec)
+
+_ids, _cls = selection.decode_points([
+    {"customdata": [5, "centroid"]}, {"customdata": [3, "x", "c"]},
+    {"customdata": None}])
+check("decode splits centroid vs object", _ids == [3] and _cls == [5], (_ids, _cls))
 
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")

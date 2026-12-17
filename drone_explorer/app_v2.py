@@ -157,7 +157,11 @@ else:
     # remounts the widget and reports an empty selection — that is not a
     # user deselect. Clearing is done via the "Clear selection" button only.
     if sel_ev and sel_ev.points:
-        picked = selection.ids_from_points(sel_ev.points)
+        picked, clusters = selection.decode_points(sel_ev.points)
+        # A centroid × click selects the whole cluster it belongs to.
+        if clusters:
+            picked = sorted(set(picked) | set(
+                df_all[df_all["cluster"].isin(clusters)]["id"].tolist()))
         if picked:
             state.set_selection(picked)
             sel_count = len(picked)

@@ -61,14 +61,18 @@ def build_map_figure(map_df, color_by: str, *,
     # Radius tool overlay: a circle (radius boundary) + × centroid marker per
     # circle spec. Equal aspect (scaleanchor) keeps circles round.
     if circles:
-        for cx, cy, r in circles:
+        for cx, cy, r, c in circles:
             fig.add_shape(type="circle", x0=cx - r, y0=cy - r,
                           x1=cx + r, y1=cy + r,
                           line=dict(color=m.circle_color, width=2),
                           fillcolor="rgba(0,0,0,0)")
+            # customdata marks this as a centroid click carrying its cluster id,
+            # so the app can select the whole cluster on click.
             fig.add_trace(go.Scatter(
                 x=[cx], y=[cy], mode="markers",
-                marker=dict(size=10, color=m.centroid_color, symbol="x"),
-                hovertemplate="cluster centroid<extra></extra>", showlegend=False))
+                marker=dict(size=16, color=m.centroid_color, symbol="x"),
+                customdata=[[c, "centroid"]],
+                hovertemplate=f"cluster {c} centroid<extra></extra>",
+                showlegend=False))
         fig.update_yaxes(scaleanchor="x", scaleratio=1)
     return fig
