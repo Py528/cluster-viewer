@@ -20,4 +20,21 @@
 - environment: uv venv, CPython 3.11.15, 67 packages installed.
 
 ## Task 2 - step1_extract.py
-- status: pending
+- status: PASS
+- command: `../.venv/bin/python step1_extract.py` then check script
+- output:
+  ```
+  objects written: 200
+  empty masks skipped: 0
+  crops written: 400 files in data/crops
+  rows=200 ids ok crops_opened=400
+  TASK2 CHECK PASSED
+  ```
+- stop-guard test (override 3): created dummy data/corrections.csv, ran step1 ->
+  ```
+  ERROR: data/corrections.csv exists. ...
+  exit=1
+  ```
+  file was NOT deleted by the script (dummy then removed manually; it was
+  test scaffolding I created, not user data).
+- crops saved as PNG to keep colors exact for the step2 color check.
