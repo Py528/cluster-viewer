@@ -119,3 +119,20 @@
   ```
 - check: similarity_to(self) == 1.0 for all 200 (atol 1e-5); bridge_ids and
   path_between run; path endpoints correct.
+## Task 8 - app.py with map only
+- status: PASS
+- command: AppTest script (streamlit.testing.v1.AppTest)
+- output:
+  ```
+  titles: ['Drone Dataset Explorer']
+  markdown: ['selected: 0 objects']
+  TASK8 CHECK PASSED (app loads, map renders; lasso not simulatable in AppTest)
+  ```
+- fix attempt 1: px.scatter color= argument conflicted with the dataset column
+  named "color" (plotly NameError). Fixed by putting the chosen color column
+  into a temp column "_color_by_" before plotting (1 attempt; works for every
+  color_by choice, spec intent preserved).
+- NOT verifiable headlessly: lasso/box selection interaction (needs a browser).
+
+## Task 9 - app.py filters
+- status: pending
