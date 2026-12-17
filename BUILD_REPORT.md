@@ -261,3 +261,14 @@
 - conversion: 4174 images, 4290 annotations (some images have multiple drones),
   0 skipped. Fake data replaced (data/ is regenerable test scaffolding).
 - pipeline steps 1-4 running on the real data.
+
+## Real dataset results - drone_random_5pc (final)
+- pipeline exit=0; detached run_pipeline.sh wrote pipeline.done.
+- objects: 4290 (from 4174 images), crops: 8580, embeddings (4290, 384)
+  float32 unit-norm.
+- clusters: 32 (0..31) + 1071 outliers (25% noise at min_cluster_size=15;
+  sizes range 16..1022). x,y present.
+- CLIP guesses: position {flying 2847, ground 772, unsure 671};
+  type {unsure 2839, quadcopter 670, hexacopter 396, fixed-wing 277,
+  helicopter 108}. Noisy on small drones - Edit tab is the fix path.
+- app loads on real data: health 200, zero errors in log.
