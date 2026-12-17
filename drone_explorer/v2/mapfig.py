@@ -76,3 +76,39 @@ def build_map_figure(map_df, color_by: str, *,
                 showlegend=False))
         fig.update_yaxes(scaleanchor="x", scaleratio=1)
     return fig
+
+
+def build_map_figure_3d(map_df, color_by: str, *,
+                        marker_size=None, height=None) -> go.Figure:
+    """3D map (FiftyOne-style): map_df carries x3/y3/z3 (PCA coords); one
+    Scatter3d per color category, same palette/customdata/legend as the 2D map.
+    Interaction is the plotly 3D orbit camera; selection uses customdata."""
+    m = cfg().map
+    palette = cfg().appearance.palette
+    marker_size = m.marker_size if marker_size is None else marker_size
+    height = m.height if height is None else height
+
+    df = map_df.copy()
+    df["map_color"] = df[color_by].astype(str)
+    unique_vals = sorted(df["map_color"].unique(),
+                         key=lambda v: (v == "-1", v))
+    cmap = {v: palette[i % len(palette)] for i, v in enumerate(unique_vals)}
+
+    fig = px.scatter_3d(
+        df, x="x3", y="y3", z="z3", color="map_color",
+        color_discrete_map=cmap, category_orders={"map_color": unique_vals},
+        custom_data=["id", "drone_type", "cluster"],
+        labels={"x3": "", "y3": "", "z3": "", "map_color": color_by},
+    )
+    fig.update_traces(
+        marker=dict(size=marker_size, opacity=0.85),
+        hovertemplate=("id %{customdata[0]} | %{customdata[1]}"
+                       "<br>cluster %{customdata[2]}<extra></extra>"))
+    fig.update_layout(
+        height=height, margin=dict(l=10, r=10, t=10, b=10),
+        legend=dict(itemsizing="constant", orientation="h",
+                    yanchor="bottom", y=1.0, x=0),
+        template="plotly_white",
+        scene=dict(xaxis=dict(visible=True), yaxis=dict(visible=True),
+                   zaxis=dict(visible=True)))
+    return fig

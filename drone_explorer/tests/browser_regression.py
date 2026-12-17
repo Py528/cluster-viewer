@@ -62,6 +62,10 @@ with sync_playwright() as p:
 
     page.goto(URL)
     page.wait_for_selector(".js-plotly-plot", timeout=90_000)
+    # zoom/radius/spread are 2D controls: switch off the 3D map first (3D has
+    # no xaxis, so the range wait below must run after the toggle).
+    page.get_by_text("3D map").first.click()
+    page.wait_for_timeout(2500)
     page.wait_for_function("""() => {
         const gd = document.querySelector('.js-plotly-plot');
         return !!(gd && gd._fullLayout && gd._fullLayout.xaxis.range);

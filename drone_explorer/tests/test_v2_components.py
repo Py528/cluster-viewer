@@ -334,8 +334,10 @@ if not at.exception:
     shown_metric = next(m for m in at.metric if m.label == "Shown")
     check("app shows all objects by default", shown_metric.value == "4,290",
           shown_metric.value)
-    check("zoom buttons present",
-          sum(1 for b in at.button if b.label == "Zoom in") == 1)
+    check("3D map toggle on by default",
+          any(t.label == "3D map" and t.value for t in at.toggle))
+    check("zoom buttons hidden in 3D mode",
+          sum(1 for b in at.button if b.label == "Zoom in") == 0)
     check("overview tab present",
           any(t.label == "Overview" for t in at.tabs),
           [t.label for t in at.tabs])

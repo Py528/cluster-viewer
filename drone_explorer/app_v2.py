@@ -40,7 +40,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import streamlit as st
 
-from v2 import clustering, data, export, filters, layout, mapfig, radius, selection, state, zoom
+from v2 import (clustering, coords, data, export, filters, layout, mapfig,
+                radius, selection, state, zoom)
 from v2.config import cfg
 from v2.tabs import charts, edit, gallery, overview, pathtab, problems
 
@@ -65,16 +66,24 @@ state.ensure_defaults()
 # Custom clustering (optional): replaces the cluster column before anything
 # that reads it (filters, map, overview, radius) runs.
 df_all = clustering.apply(df_all, emb)
-# Auto-spread (optional): pack clusters apart before anything reads x/y.
-df_all = layout.render(df_all)
+# 3D map (PCA-3D, FiftyOne-style) by default; 2D keeps the zoom/radius/spread.
+use_3d = st.sidebar.toggle("3D map", value=True)
+if use_3d:
+    _c3 = coords.pca3(emb)
+    df_all["x3"], df_all["y3"], df_all["z3"] = _c3[:, 0], _c3[:, 1], _c3[:, 2]
+if not use_3d:
+    df_all = layout.render(df_all)  # spread is a 2D-only control
 sel, color_by = filters.render(df_all)
 shown = filters.apply_filters(df_all, sel)
 
 # ---------------------------------------------------------------------------
-# Radius tool
+# Radius tool (2D only)
 # ---------------------------------------------------------------------------
 
-radius_res = radius.render(df_all, shown)
+if use_3d:
+    radius_res = radius.RadiusResult(shown=shown)
+else:
+    radius_res = radius.render(df_all, shown)
 shown = radius_res.shown
 
 # ---------------------------------------------------------------------------
@@ -117,14 +126,16 @@ st.sidebar.download_button(
 
 sel_count = len(state.get_selection())
 map_header_l, map_header_r = st.columns([3, 1])
-map_header_l.subheader("Object map (2D embedding)")
+map_header_l.subheader("Object map (3D embedding)" if use_3d
+                       else "Object map (2D embedding)")
 # The button is rendered into this placeholder AFTER the chart event is
 # processed (see below): a lasso arrives mid-run, so rendering the button at
 # the top would freeze its disabled state at the pre-selection value.
 clear_btn_holder = map_header_r.empty()
 sel_caption = map_header_r.empty()  # rendered once, after selection is final
 
-zoom.render(df_all)
+if not use_3d:
+    zoom.render(df_all)
 
 map_df = shown
 sample_limit = cfg().map.sample_limit
@@ -140,12 +151,15 @@ if len(map_df) == 0:
     st.info("No objects match the current filters. Loosen a filter or clear "
             "the radius tool.")
 else:
-    view = state.get_view()
-    fig = mapfig.build_map_figure(
-        map_df, color_by,
-        x_range=view["x"], y_range=view["y"],
-        circles=radius_res.circles,
-    )
+    if use_3d:
+        fig = mapfig.build_map_figure_3d(map_df, color_by)
+    else:
+        view = state.get_view()
+        fig = mapfig.build_map_figure(
+            map_df, color_by,
+            x_range=view["x"], y_range=view["y"],
+            circles=radius_res.circles,
+        )
     event = st.plotly_chart(
         fig, use_container_width=True, key=state.chart_key(),
         on_select="rerun", selection_mode=("points", "box", "lasso"),
