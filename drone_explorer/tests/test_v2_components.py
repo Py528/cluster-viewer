@@ -69,16 +69,16 @@ fig2 = mapfig.build_map_figure(mdf, "cluster", x_range=(-5, 5), y_range=(-2, 2),
 check("mapfig x range applied", tuple(fig2.layout.xaxis.range) == (-5, 5),
       fig2.layout.xaxis.range)
 check("mapfig y range applied", tuple(fig2.layout.yaxis.range) == (-2, 2))
-# 3 category scatter traces ("0", "1", "-1") + highlight open-ring overlay +
-# anchor ring + anchor centroid = 6
-check("mapfig highlight + anchor traces", len(fig2.data) == 6, len(fig2.data))
-# highlight overlay: exactly one markers trace with a 2px marker line (open
-# ring), carrying no customdata so lasso/box selection is unaffected.
+# 3 category scatter traces ("0", "1", "-1") + highlight halo (2 outlines) +
+# anchor ring + anchor centroid = 7
+check("mapfig highlight + anchor traces", len(fig2.data) == 7, len(fig2.data))
+# highlight overlay: two transparent-fill marker traces (dark outer + light
+# inner halo), carrying no customdata so lasso/box selection is unaffected.
 marker_line = [t for t in fig2.data
                if getattr(t, "mode", None) == "markers"
-               and getattr(getattr(t, "marker", None), "line", None) is not None
-               and getattr(t.marker.line, "width", None) == 2]
-check("mapfig one highlight open-ring trace", len(marker_line) == 1, len(marker_line))
+               and getattr(getattr(t, "marker", None), "color", None)
+               == "rgba(0,0,0,0)"]
+check("mapfig two highlight halo traces", len(marker_line) == 2, len(marker_line))
 if marker_line:
     check("mapfig highlight coords",
           list(marker_line[0].x) == [0.0, 1.0] and list(marker_line[0].y) == [0.0, 1.0],

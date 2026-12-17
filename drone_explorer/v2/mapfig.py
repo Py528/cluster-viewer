@@ -72,10 +72,18 @@ def build_map_figure(map_df, color_by: str, *,
     if highlight_ids:
         hl = map_df[map_df["id"].isin(set(highlight_ids))]
         if len(hl):
+            # Two concentric outlines (dark outer + light inner) so the ring is
+            # legible on both light and dark plot backgrounds — a single dark
+            # ring vanishes under a dark Streamlit theme, a light one on white.
             fig.add_trace(go.Scatter(
                 x=hl["x"], y=hl["y"], mode="markers",
-                marker=dict(size=marker_size + 6, color="rgba(0,0,0,0)",
-                            line=dict(color=m.highlight_color, width=2)),
+                marker=dict(size=marker_size + 7, color="rgba(0,0,0,0)",
+                            line=dict(color=m.highlight_color, width=3)),
+                hoverinfo="skip", showlegend=False))
+            fig.add_trace(go.Scatter(
+                x=hl["x"], y=hl["y"], mode="markers",
+                marker=dict(size=marker_size + 5, color="rgba(0,0,0,0)",
+                            line=dict(color="#ffffff", width=1.5)),
                 hoverinfo="skip", showlegend=False))
     if anchor_ring is not None:
         cx, cy, r = anchor_ring
