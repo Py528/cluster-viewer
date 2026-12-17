@@ -103,6 +103,25 @@ s.cluster = [0]
 out2 = filters.apply_filters(fdf, s)
 check("filters multiselect passthrough", list(out2["id"]) == [1, 2], list(out2["id"]))
 
+# ---------------------------------------------------------------- overview
+print("overview:")
+from v2.tabs import overview  # noqa: E402
+
+odf = pd.DataFrame({
+    "id": [0, 1, 2, 3], "cluster": [5, 5, 5, 5],
+    "drone_type": ["a", "a", "b", "b"], "color": ["red", "red", "red", "blue"],
+    "size": ["small", "small", "small", "large"],
+    "position": ["ground", "ground", "flying", "flying"],
+})
+check("overview _mode majority", overview._mode(odf, "drone_type") == "a")
+check("overview _mode color", overview._mode(odf, "color") == "red")
+# embeddings where id 2 is closest to the cluster mean
+oemb = np.array([[1, 0], [0, 1], [1, 1], [1, 0.9]], dtype=float)
+nearest = overview._closest_ids(oemb, odf)
+check("overview closest first = id 2", int(nearest[0]) == 2, nearest.tolist())
+check("overview closest count <= 8", len(nearest) <= 8, len(nearest))
+check("overview closest returns member ids", set(nearest.tolist()) <= {0, 1, 2, 3})
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
@@ -116,6 +135,9 @@ if not at.exception:
           shown_metric.value)
     check("zoom buttons present",
           sum(1 for b in at.button if b.label == "Zoom in") == 1)
+    check("overview tab present",
+          any(t.label == "Overview" for t in at.tabs),
+          [t.label for t in at.tabs])
     check("area filters present",
           {n.label for n in at.number_input} >= {"Min area (mask px / image px)",
                                                  "Max area (mask px / image px)"})

@@ -37,7 +37,7 @@ import streamlit as st
 
 from v2 import data, filters, mapfig, radius, selection, state, zoom
 from v2.config import cfg
-from v2.tabs import charts, edit, gallery, pathtab
+from v2.tabs import charts, edit, gallery, overview, pathtab
 
 st.set_page_config(page_title="Drone Dataset Explorer", layout="wide",
                    initial_sidebar_state="expanded")
@@ -155,9 +155,11 @@ if sel_count:
 # Tabs
 # ---------------------------------------------------------------------------
 
-tab_gallery, tab_charts, tab_path, tab_edit = st.tabs(
-    ["Gallery", "Charts", "Path", "Edit"])
+tab_overview, tab_gallery, tab_charts, tab_path, tab_edit = st.tabs(
+    ["Overview", "Gallery", "Charts", "Path", "Edit"])
 cluster_numbers = sorted([c for c in df_all["cluster"].unique() if c != -1])
+with tab_overview:
+    overview.render(df_all, emb)
 with tab_gallery:
     gallery.render(shown, radius_res.sims, state.get_selection())
 with tab_charts:
