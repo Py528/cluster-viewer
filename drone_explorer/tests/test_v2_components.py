@@ -281,6 +281,43 @@ check("spread separates overlapping centroids",
 check("spread deterministic", np.array_equal(_sp["x"].to_numpy(),
                                              layout.spread(_ldf)["x"].to_numpy()))
 
+# ---------------------------------------------------------------- analysis
+print("analysis:")
+from v2 import analysis  # noqa: E402
+
+_arng = np.random.default_rng(3)
+# three axis-aligned tight clusters (kNN stays within a cluster)
+_c = np.vstack([
+    np.tile([1, 0, 0, 0], (15, 1)),
+    np.tile([0, 1, 0, 0], (15, 1)),
+    np.tile([0, 0, 1, 0], (15, 1)),
+]) + _arng.normal(0, 0.01, (45, 4))
+_c = _c.astype(np.float32)
+_cl = tuple([0] * 15 + [1] * 15 + [2] * 15)
+
+_sims = analysis.similarity_to(_c, tuple(range(0, 15)))
+check("similarity_to ~1 within anchor cluster", _sims[0:15].min() > 0.9, _sims[0:15].min())
+check("similarity_to lower across clusters", _sims[15:].max() < _sims[0:15].min())
+
+check("bridge_ids empty for separated clusters",
+      analysis.bridge_ids(_c, _cl) == [], analysis.bridge_ids(_c, _cl))
+
+_p = analysis.path_between(_c, 0, 14)
+check("path_between within cluster endpoints", _p and _p[0] == 0 and _p[-1] == 14, _p)
+check("path_between start==end is []", analysis.path_between(_c, 3, 3) == [])
+check("path_between unreachable is []", analysis.path_between(_c, 0, 30) == [])
+
+check("cluster_anchor is a member",
+      analysis.cluster_anchor(_c, tuple(range(15, 30))) in range(15, 30))
+
+# geometry.anchor_ring_spec (pure): r = max inside distance to centroid
+_gdf = pd.DataFrame({"id": [0, 1, 2, 3], "x": [0.0, 2.0, 1.0, 1.0],
+                     "y": [0.0, 0.0, 1.0, -1.0]})
+_spec = geometry.anchor_ring_spec(_gdf, (0, 1), [True, True, True, True])
+check("anchor_ring_spec centroid+radius",
+      _spec is not None and abs(_spec[0] - 1.0) < 1e-6 and abs(_spec[1] - 0.0) < 1e-6
+      and abs(_spec[2] - 1.0) < 1e-6, _spec)
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
