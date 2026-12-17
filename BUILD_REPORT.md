@@ -148,3 +148,18 @@
   ```
 - check: counts line matches pandas-computed filter (38 small objects); counts
   change when a filter is set. Filters AND-combined, empty = all.
+
+## Task 10 - app.py Gallery tab
+- status: PASS
+- command: AppTest script (injects session_state["selected"] = [0, 1, 2])
+- output:
+  ```
+  images: 3
+  radio: ['context crop']
+  selectbox page: [1, 'cluster']
+  TASK10 CHECK PASSED (3 selected images render)
+  ```
+- check: with 3 objects selected, exactly 3 images render; crop mode radio and
+  page selectbox present. 6/row, 60/page pagination in code.
+- also replaced deprecated use_container_width with width="stretch" (streamlit
+  1.68 deprecation warning), rechecked clean.

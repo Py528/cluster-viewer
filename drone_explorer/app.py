@@ -1,16 +1,27 @@
 """Tasks 8-13: Streamlit explorer app.
 
-Filters (AND-combined) in the sidebar; map with selection; counts.
-Later tasks add the radius tool, toggles, tabs, edit and download.
+Filters (AND-combined), map with selection, Gallery tab.
+Later tasks add the radius tool, toggles, Path/Charts/Edit tabs, download.
 """
+import os
+
+import numpy as np
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from PIL import Image, ImageDraw
+
+from analysis import similarity_to
 
 
 @st.cache_data
 def load_objects():
     return pd.read_parquet("data/objects.parquet")
+
+
+@st.cache_data
+def load_embeddings():
+    return np.load("data/embeddings.npy")
 
 
 def scatter_fig(view, color_by):
@@ -49,11 +60,48 @@ def apply_filters(df, sel, b_range, s_range):
     return view
 
 
+def full_image_with_box(row, images_dir="data/images"):
+    img = Image.open(os.path.join(images_dir, row["image_file"])).convert("RGB")
+    draw = ImageDraw.Draw(img)
+    x, y, w, h = row["bbox_x"], row["bbox_y"], row["bbox_w"], row["bbox_h"]
+    draw.rectangle([x, y, x + w, y + h], outline=(255, 0, 0), width=3)
+    return img
+
+
+def gallery(tab_df, emb, anchor_ids):
+    mode = st.radio("crop", ["context crop", "masked crop", "full image with box"],
+                    horizontal=True, key="gallery_mode")
+    per_page, per_row = 60, 6
+    pages = max(1, -(-len(tab_df) // per_page))
+    page = st.selectbox("page", list(range(1, pages + 1)), key="gallery_page")
+    chunk = tab_df.iloc[(page - 1) * per_page: page * per_page]
+
+    sim = None
+    if anchor_ids is not None and len(anchor_ids) > 0:
+        sim = similarity_to(emb, anchor_ids)
+
+    rows = [chunk.iloc[i:i + per_row] for i in range(0, len(chunk), per_row)]
+    for row_group in rows:
+        cols = st.columns(per_row)
+        for col, (_, r) in zip(cols, row_group.iterrows()):
+            if mode == "context crop":
+                img = r["context_path"]
+            elif mode == "masked crop":
+                img = r["masked_path"]
+            else:
+                img = full_image_with_box(r)
+            sim_txt = f" | sim {sim[int(r['id'])]:.3f}" if sim is not None else ""
+            col.image(img, caption=(f"id {int(r['id'])} | {r['drone_type']} | "
+                                    f"cluster {int(r['cluster'])}{sim_txt}"),
+                      width="stretch")
+
+
 def main():
     st.set_page_config(layout="wide")
     st.title("Drone Dataset Explorer")
 
     df = load_objects()
+    emb = load_embeddings()
     sel, b_range, s_range, color_by = sidebar(df)
     view = apply_filters(df, sel, b_range, s_range)
 
@@ -73,6 +121,11 @@ def main():
 
     selected = st.session_state.get("selected", [])
     st.write(f"selected: {len(selected)} objects")
+
+    tab_gallery, = st.tabs(["Gallery"])
+    with tab_gallery:
+        gallery_df = df[df["id"].isin(selected)] if selected else view
+        gallery(gallery_df, emb, selected if selected else None)
 
 
 if __name__ == "__main__":
