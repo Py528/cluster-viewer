@@ -99,25 +99,28 @@ with sync_playwright() as p:
     page.wait_for_timeout(4000)
 
     # --- lasso -> selection caption ---
-    box = page.evaluate("""() => {
-        const r = document.querySelector('.js-plotly-plot').getBoundingClientRect();
-        return {x: r.x, y: r.y, w: r.width, h: r.height};
-    }""")
-    page.evaluate("() => Plotly.relayout(document.querySelector('.js-plotly-plot'), "
-                  "'dragmode', 'lasso')")
-    cx, cy = box["x"] + box["w"] * 0.5, box["y"] + box["h"] * 0.5
-    rx, ry = box["w"] * 0.18, box["h"] * 0.18
-    page.mouse.move(cx + rx, cy)
-    page.mouse.down()
-    for i in range(1, 25):
-        t = i / 24 * 2 * math.pi
-        page.mouse.move(cx + rx * math.cos(t), cy + ry * math.sin(t))
-    page.mouse.up()
-    page.wait_for_timeout(6000)
-    cap = selected_caption(page)
+    def lasso():
+        box = page.evaluate("""() => {
+            const r = document.querySelector('.js-plotly-plot').getBoundingClientRect();
+            return {x: r.x, y: r.y, w: r.width, h: r.height};
+        }""")
+        page.evaluate("() => Plotly.relayout(document.querySelector('.js-plotly-plot'), "
+                      "'dragmode', 'lasso')")
+        cx, cy = box["x"] + box["w"] * 0.5, box["y"] + box["h"] * 0.5
+        rx, ry = box["w"] * 0.18, box["h"] * 0.18
+        page.mouse.move(cx + rx, cy)
+        page.mouse.down()
+        for i in range(1, 25):
+            t = i / 24 * 2 * math.pi
+            page.mouse.move(cx + rx * math.cos(t), cy + ry * math.sin(t))
+        page.mouse.up()
+        page.wait_for_timeout(6000)
+        return selected_caption(page)
+
+    cap = lasso()
     check("lasso produces selection caption", cap is not None, cap)
 
-    # --- clear selection ---
+    # --- clear selection button ---
     if cap:
         click_visible(page, "Clear selection")
         page.wait_for_timeout(5000)
