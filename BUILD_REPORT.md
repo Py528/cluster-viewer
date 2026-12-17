@@ -136,3 +136,15 @@
 
 ## Task 9 - app.py filters
 - status: pending
+
+## Task 9 - app.py filters
+- status: PASS
+- command: AppTest script (sets f_size multiselect)
+- output:
+  ```
+  all: shown: 200 / 200 | clusters: 5 | outliers: 0
+  size=small: shown: 38 / 200 | clusters: 4 | outliers: 0
+  TASK9 CHECK PASSED
+  ```
+- check: counts line matches pandas-computed filter (38 small objects); counts
+  change when a filter is set. Filters AND-combined, empty = all.
