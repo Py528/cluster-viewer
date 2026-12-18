@@ -6,8 +6,11 @@ not installed, or the brain can't be read, the caller falls back to
 data/embeddings.npy.
 
 The join is on image basename: our objects.parquet `image_file` <-> FiftyOne
-sample `filepath`. Each object inherits its image's embedding. The pure core
-(`align_vectors`) is unit-testable without fiftyone.
+sample `filepath`. Each object inherits its image's embedding — which is only
+valid when every image carries ONE object; the loader refuses datasets where
+images carry several (identical vectors would cluster by image, not object).
+The pure core (`duplicate_basenames`, `align_vectors`) is unit-testable
+without fiftyone.
 
 Depends on: numpy, pathlib. fiftyone only inside load_embeddings().
 """
@@ -21,6 +24,18 @@ import numpy as np
 def _basename(p) -> str:
     """Filename part of a path (the join key on both sides)."""
     return Path(str(p)).name
+
+
+def duplicate_basenames(image_files) -> list:
+    """Basenames carried by more than one object. A FiftyOne embedding is
+    PER IMAGE, so such objects would all get the identical vector — the map
+    would cluster by image, not by object. Crop embeddings (step3) are the
+    correct per-object source."""
+    counts: dict = {}
+    for f in image_files:
+        b = _basename(f)
+        counts[b] = counts.get(b, 0) + 1
+    return sorted(b for b, n in counts.items() if n > 1)
 
 
 def align_vectors(image_files, vec_by_basename: dict) -> np.ndarray | None:
@@ -37,7 +52,15 @@ def align_vectors(image_files, vec_by_basename: dict) -> np.ndarray | None:
 
 def load_embeddings(df, name: str):
     """Return (matrix_or_None, reason). matrix is (len(df), D) aligned to df
-    rows via image basename; reason explains a None."""
+    rows via image basename; reason explains a None. Refuses up front when
+    images carry multiple objects (per-image vectors would be identical for
+    them — clustering by image, not object)."""
+    dups = duplicate_basenames(df["image_file"].tolist())
+    if dups:
+        return None, (f"{len(dups)} image(s) carry multiple objects; a "
+                      "per-image FiftyOne embedding would give them identical "
+                      "vectors (clustering by image, not object). Crop "
+                      "embeddings (step3) are the right source — refusing.")
     try:
         import fiftyone as fo
     except Exception as e:  # not installed

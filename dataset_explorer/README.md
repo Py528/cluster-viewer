@@ -52,7 +52,10 @@ FIFTYONE_BRAIN=my_brain .venv/bin/streamlit run app_v2.py --server.port 8502
 ```
 
 The loader (`v2/fiftyone.py`) joins on image basename (`image_file` <->
-FiftyOne `filepath`); each object inherits its image's embedding. It is an
+FiftyOne `filepath`); each object inherits its image's embedding. That is only
+valid when every image carries ONE object — the loader refuses datasets where
+images carry several (identical vectors would cluster by image, not object;
+crop embeddings from step3 are the correct per-object source). It is an
 optional dependency: if fiftyone is missing, the brain can't be read, or not
 every image matches, the app warns and falls back to `embeddings.npy`.
 
