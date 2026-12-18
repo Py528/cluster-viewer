@@ -1,5 +1,18 @@
 .venv/
 __pycache__/
 *.pyc
-drone_explorer/data/
 .DS_Store
+*.log
+
+# dataset artifacts (never commit data)
+drone_explorer/data/
+drone_explorer/drone_random_5pc/
+drone_explorer/pipeline.done
+
+# local build/notes artifacts
+BUILD_REPORT.md
+UI_REQUIREMENTS.md
+cluster_viewer.md
+
+# component build deps (rebuilt via npm install)
+drone_explorer/v2/components/lasso3d/node_modules/
