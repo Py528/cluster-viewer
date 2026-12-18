@@ -1,3 +1,4 @@
+# Core runtime (the app + pipeline). Install: .venv/bin/pip install -r requirements.txt
 streamlit>=1.35
 plotly
 pandas
@@ -12,3 +13,7 @@ pycocotools
 torch
 torchvision
 open_clip_torch
+
+# Optional extras (install only if you need them):
+#   fiftyone      -> enables FIFTYONE_BRAIN embedding source (v2/fiftyone.py)
+#   playwright    -> tests/browser_regression.py (also: playwright install chrome)
