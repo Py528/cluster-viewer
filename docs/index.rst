@@ -12,7 +12,7 @@ Quick start
 
 .. code-block:: zsh
 
-   cd drone_explorer
+   cd dataset_explorer
    .venv/bin/pip install -r requirements.txt   # or: uv pip install --python .venv/bin/python -r requirements.txt
    .venv/bin/streamlit run app_v2.py --server.port 8502
 
@@ -35,7 +35,7 @@ Embeddings can also come from a FiftyOne brain instead of DINOv2:
 Application entry point
 -----------------------
 
-``drone_explorer/app_v2.py`` is the Streamlit entry point: it only composes
+``dataset_explorer/app_v2.py`` is the Streamlit entry point: it only composes
 the components in :py:mod:`v2` (all logic lives in single-concern modules).
 It is not autodoc'ed because importing it would execute the Streamlit script;
 read it directly for the wiring.

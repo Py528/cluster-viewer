@@ -2,7 +2,7 @@
 
 Build from the repo root:
 
-    drone_explorer/.venv/bin/sphinx-build -b html docs docs/_build/html
+    dataset_explorer/.venv/bin/sphinx-build -b html docs docs/_build/html
 
 or (if sphinx is on PATH): make -C docs html
 """
@@ -10,8 +10,8 @@ import os
 import sys
 
 # Make the app importable for autodoc (modules are imported as `v2.*`,
-# `analysis`, `step1_extract`, ... from drone_explorer/).
-sys.path.insert(0, os.path.abspath("../drone_explorer"))
+# `analysis`, `step1_extract`, ... from dataset_explorer/).
+sys.path.insert(0, os.path.abspath("../dataset_explorer"))
 
 # streamlit prints "No runtime found" warnings when its cache decorators are
 # imported outside a running app (i.e. during this build). streamlit's logger

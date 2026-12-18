@@ -11,8 +11,7 @@ logic lives in single-concern modules (see v2/__init__.py for the dependency
 rules). Pure components (geometry, selection, mapfig, filters.apply_filters)
 are unit-testable without streamlit; all session state goes through v2.state.
 
-Notable behaviors (regression-tested — see tests/test_v2_components.py and
-the browser suite in tests/):
+Notable behaviors:
   * Lasso/box selection resolves ids via customdata (v2.selection), never
     point_index/curve_number — px.scatter emits one trace per color category.
     Empty selection reports are NOT mirrored back (widget remounts report

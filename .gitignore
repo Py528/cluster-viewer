@@ -5,9 +5,9 @@ __pycache__/
 *.log
 
 # dataset artifacts (never commit data)
-drone_explorer/data/
-drone_explorer/drone_random_5pc/
-drone_explorer/pipeline.done
+dataset_explorer/data/
+dataset_explorer/drone_random_5pc/
+dataset_explorer/pipeline.done
 
 # local build/notes artifacts
 BUILD_REPORT.md
@@ -15,8 +15,9 @@ UI_REQUIREMENTS.md
 cluster_viewer.md
 
 # component build deps (rebuilt via npm install)
-drone_explorer/v2/components/lasso3d/node_modules/
-drone_explorer/tests/
+dataset_explorer/v2/components/lasso3d/node_modules/
+dataset_explorer/tests/
 
 # sphinx build output
 docs/_build/
+dataset_explorer/ui_v2_main.png

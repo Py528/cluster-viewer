@@ -10,7 +10,7 @@ coordinates plus an embedding matrix. Whatever attribute columns your dataset
 has, the UI discovers and exposes them — so it works with any detection dataset,
 not just the drone example bundled here.
 
-![Object map](drone_explorer/docs/screenshot.png)
+![Object map](dataset_explorer/docs/screenshot.png)
 
 ## What you can do
 
@@ -24,7 +24,7 @@ not just the drone example bundled here.
 ## Quick start
 
 ```zsh
-cd drone_explorer
+cd dataset_explorer
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ./run_pipeline.sh                                  # build data/ from your COCO annotations
 .venv/bin/streamlit run app_v2.py --server.port 8502
@@ -32,13 +32,13 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Open <http://localhost:8502>. With no data present the app shows a clearly
 labeled placeholder dataset so every view stays browsable. For real data, put
-images in `drone_explorer/data/images` and a COCO file at
-`drone_explorer/data/annotations.json`, then run the pipeline.
+images in `dataset_explorer/data/images` and a COCO file at
+`dataset_explorer/data/annotations.json`, then run the pipeline.
 
 ## How it's organized
 
 ```
-drone_explorer/
+dataset_explorer/
   app_v2.py            # composition entry: wires the UI together
   v2/                  # single-concern modules (pure ones unit-testable)
     data/ filters/ mapfig/ radius/ selection/ state/ ...
@@ -54,9 +54,9 @@ a change to one view can't silently break another.
 ## More
 
 - Full operational docs (dataset schema, pipeline steps, config knobs, demo
-  script, limitations): [`drone_explorer/README.md`](drone_explorer/README.md).
+  script, limitations): [`dataset_explorer/README.md`](dataset_explorer/README.md).
 - API reference: the Sphinx docs in [`docs/`](docs/) — build with
-  `drone_explorer/.venv/bin/sphinx-build -b html docs docs/_build/html`,
+  `dataset_explorer/.venv/bin/sphinx-build -b html docs docs/_build/html`,
   then open `docs/_build/html/index.html`. Every function/class is
   docstringed and autodoc'ed.
 - The `3d` branch adds a PCA-3D map with a freehand lasso (custom Streamlit

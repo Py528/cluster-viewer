@@ -3,7 +3,7 @@
 API reference
 =============
 
-Everything below is autodoc'ed from the docstrings in ``drone_explorer/``.
+Everything below is autodoc'ed from the docstrings in ``dataset_explorer/``.
 
 Pipeline scripts
 ----------------

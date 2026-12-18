@@ -1,6 +1,6 @@
 """Runtime configuration for the v2 UI.
 
-Reads ``super_config.json`` from the app root (drone_explorer/), deep-merges
+Reads ``super_config.json`` from the app root (dataset_explorer/), deep-merges
 it over the hardcoded defaults below, and exposes attribute access.
 
 Robustness contract (the app MUST always run):

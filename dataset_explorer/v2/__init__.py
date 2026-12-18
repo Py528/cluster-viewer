@@ -1,4 +1,4 @@
-"""v2 — component package of the alternate Drone Dataset Explorer UI.
+"""v2 — component package of the Dataset Explorer UI (app_v2.py).
 
 Architecture rules (keep dependencies minimal and one-directional):
   constants  <- everything (leaf: paths, palette, tunables)

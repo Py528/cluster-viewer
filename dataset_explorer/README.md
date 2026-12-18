@@ -15,7 +15,7 @@ attribute columns exist.
 (port 8501) and is not maintained.
 
 Every function/class is docstringed; the Sphinx API reference lives in the
-repo-root `docs/` folder (build: `drone_explorer/.venv/bin/sphinx-build -b
+repo-root `docs/` folder (build: `dataset_explorer/.venv/bin/sphinx-build -b
 html docs docs/_build/html` from the repo root).
 
 ## Dataset schema
@@ -59,7 +59,7 @@ every image matches, the app warns and falls back to `embeddings.npy`.
 ## Quick start
 
 ```zsh
-cd drone_explorer
+cd dataset_explorer
 .venv/bin/streamlit run app_v2.py --server.port 8502
 ```
 
