@@ -18,12 +18,14 @@ _ATTR_COLS = ("drone_type", "color", "size", "position")
 
 
 def _similarity_caption(row: pd.Series, sims: np.ndarray | None) -> str:
+    """Cosine-similarity fragment of a caption ("sim —" without sims)."""
     if sims is None:
         return "sim —"
     return f"sim {float(sims[int(row['id'])]):.3f}"
 
 
 def _caption(row: pd.Series, sims: np.ndarray | None) -> str:
+    """Thumbnail caption: id | present attributes | cluster | similarity."""
     parts = [f"{int(row['id'])}"]
     attrs = " | ".join(str(row[c]) for c in _ATTR_COLS if c in row.index)
     if attrs:
@@ -34,6 +36,7 @@ def _caption(row: pd.Series, sims: np.ndarray | None) -> str:
 
 def _thumb_grid(src: pd.DataFrame, page: int, n_pages: int, mode: str,
                 sims: np.ndarray | None) -> None:
+    """Draw one page of thumbnails plus the Prev/Next pager."""
     g = cfg().gallery
     per_page, n_cols = g.per_page, g.cols
     start = page * per_page
@@ -61,6 +64,8 @@ def _thumb_grid(src: pd.DataFrame, page: int, n_pages: int, mode: str,
 
 def render(shown: pd.DataFrame, sims: np.ndarray | None,
            selected_ids: list) -> None:
+    """Gallery of the selection (or everything shown when no selection),
+    paged, with a crop-mode radio."""
     sel_count = len(selected_ids)
     source = shown[shown["id"].isin(selected_ids)] if sel_count else shown
     if len(source) == 0:

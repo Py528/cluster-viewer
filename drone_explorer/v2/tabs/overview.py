@@ -26,14 +26,17 @@ def _mode_cols(df_all: pd.DataFrame) -> list:
 
 
 def _widths(n_mode: int) -> list:
+    """Column widths: cluster, count, one per mode column, then thumbnails."""
     return [1.1, 0.7] + [0.9] * n_mode + [5.0]
 
 
 def _labels(mcols: list) -> list:
+    """Header labels matching _widths()."""
     return ["cluster", "count", *mcols, f"{_CLOSEST} closest to cluster mean"]
 
 
 def _mode(members: pd.DataFrame, col: str) -> str:
+    """Most common value of `col` among the cluster's members ("?" if none)."""
     vc = members[col].value_counts()
     return str(vc.index[0]) if len(vc) else "?"
 
@@ -47,6 +50,8 @@ def _closest_ids(emb: np.ndarray, members: pd.DataFrame) -> np.ndarray:
 
 
 def render(df_all: pd.DataFrame, emb: np.ndarray) -> None:
+    """One row per cluster: count, mode of each label column, and the
+    _CLOSEST objects to the cluster mean (outliers -1 last)."""
     if len(df_all) == 0:
         st.info("No objects to summarise.")
         return

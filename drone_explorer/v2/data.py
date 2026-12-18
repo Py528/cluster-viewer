@@ -88,6 +88,9 @@ def _placeholder_data() -> tuple[pd.DataFrame, np.ndarray]:
 
 
 def _apply_corrections(df: pd.DataFrame) -> pd.DataFrame:
+    """Overlay data/corrections.csv (id, column, value rows) onto a copy of
+    df. Missing/unreadable file -> df unchanged (with an "excluded" column
+    guaranteed to exist)."""
     if not C.CORRECTIONS_CSV.exists():
         df = df.copy()
         if "excluded" not in df.columns:

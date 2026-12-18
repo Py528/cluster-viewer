@@ -37,12 +37,15 @@ def _fields_for(df_all: pd.DataFrame) -> dict:
 
 def _targets(df_all: pd.DataFrame, selected_ids: list, scope: str,
              cluster) -> list:
+    """Object ids in scope: the selection, or every id of `cluster`."""
     if scope == "selection":
         return [int(i) for i in selected_ids]
     return df_all.loc[df_all["cluster"] == cluster, "id"].astype(int).tolist()
 
 
 def _append_corrections(rows: list) -> None:
+    """Append (id, column, value) rows to corrections.csv, writing the header
+    first when the file is new."""
     new_file = not CORRECTIONS_CSV.exists()
     CORRECTIONS_CSV.parent.mkdir(parents=True, exist_ok=True)
     with CORRECTIONS_CSV.open("a", newline="") as fh:
@@ -78,6 +81,7 @@ def _undo_last_batch() -> int:
 
 
 def _saved_count() -> int:
+    """Number of correction rows saved in corrections.csv (0 if absent)."""
     if not CORRECTIONS_CSV.exists():
         return 0
     try:
@@ -88,6 +92,8 @@ def _saved_count() -> int:
 
 
 def render(df_all: pd.DataFrame, selected_ids: list) -> None:
+    """Draw the edit tab: scope (selection/cluster), field+value, apply button
+    and undo."""
     state.ensure_defaults()
     scope = st.radio("Apply correction to", ["selection", "cluster"],
                      horizontal=True)

@@ -9,6 +9,9 @@ from sklearn.cluster import HDBSCAN
 
 
 def main():
+    """UMAP(10d) + HDBSCAN clustering and a 2D UMAP map; adds the cluster,
+    x and y columns to data/objects.parquet. Asserts the embeddings row
+    count matches the table."""
     df = pd.read_parquet("data/objects.parquet").sort_values("id").reset_index(drop=True)
     emb = np.load("data/embeddings.npy")
     assert emb.shape[0] == len(df), f"embeddings {emb.shape} vs {len(df)} rows"

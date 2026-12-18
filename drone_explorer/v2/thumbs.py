@@ -11,6 +11,7 @@ from . import masks
 
 
 def _placeholder_thumb(label: str, w: int = 160, h: int = 120) -> Image.Image:
+    """Gray placeholder image with `label` when a crop file is missing."""
     img = Image.new("RGB", (w, h), (235, 237, 240))
     d = ImageDraw.Draw(img)
     d.rectangle([0, h - 18, w, h], fill=(200, 204, 210))

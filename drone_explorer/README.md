@@ -14,6 +14,10 @@ attribute columns exist.
 `app_v2.py` is the current UI. `app.py` is the legacy single-file version
 (port 8501) and is not maintained.
 
+Every function/class is docstringed; the Sphinx API reference lives in the
+repo-root `docs/` folder (build: `drone_explorer/.venv/bin/sphinx-build -b
+html docs docs/_build/html` from the repo root).
+
 ## Dataset schema
 
 Required (the map contract — the pipeline writes these):

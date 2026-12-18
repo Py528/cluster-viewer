@@ -11,6 +11,7 @@ from torchvision import transforms as T
 
 
 def get_device():
+    """Best available torch device: cuda, else mps, else cpu."""
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
@@ -19,6 +20,10 @@ def get_device():
 
 
 def main():
+    """DINOv2 embeddings of the masked crops -> data/embeddings.npy.
+
+    The table is sorted by id first, so row i of the .npy is object id i.
+    """
     df = pd.read_parquet("data/objects.parquet").sort_values("id").reset_index(drop=True)
     device = get_device()
     print(f"device: {device}")
@@ -30,6 +35,8 @@ def main():
 
     @torch.no_grad()
     def embed(paths, batch=32):
+        """Batched DINOv2 features of the given crop paths, each row
+        L2-normalised (unit norm, so dot product == cosine)."""
         out = []
         for i in range(0, len(paths), batch):
             x = torch.stack([tf(Image.open(p).convert("RGB"))

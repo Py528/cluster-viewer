@@ -13,6 +13,7 @@ from .config import cfg
 
 
 def render(df_all: pd.DataFrame) -> None:
+    """Draw the zoom in/out/reset buttons; each updates map_view and reruns."""
     m = cfg().map
     zoom_factor = m.zoom_factor
     (fx0, fx1), (fy0, fy1) = geometry.full_extent(

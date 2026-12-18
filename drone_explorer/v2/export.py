@@ -37,6 +37,7 @@ def _annotations() -> dict:
 
 
 def _ann_id_of(row) -> int | None:
+    """The row's COCO annotation id as int, or None when absent/NaN/unparsable."""
     v = row.get("ann_id") if hasattr(row, "get") else None
     try:
         if v is None or (isinstance(v, float) and np.isnan(v)):
@@ -47,6 +48,8 @@ def _ann_id_of(row) -> int | None:
 
 
 def _bbox_from_row(row) -> list:
+    """[x, y, w, h] rectangle from the row's bbox_* columns (export fallback
+    when the original mask is unavailable)."""
     x, y = int(row["bbox_x"]), int(row["bbox_y"])
     w, h = int(row["bbox_w"]), int(row["bbox_h"])
     return [x, y, w, h]

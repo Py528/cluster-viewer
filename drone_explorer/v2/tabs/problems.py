@@ -62,6 +62,7 @@ def type_outliers(_emb: np.ndarray, _types: tuple, k: int = NN_K,
 
 
 def _thumb_strip(df_by_id, ids, cap):
+    """Rows of 5 context-crop thumbnails for the given ids (capped)."""
     for row_start in range(0, min(len(ids), cap), 5):
         cols = st.columns(5)
         for col, oid in zip(cols, ids[row_start:row_start + 5]):
@@ -71,6 +72,7 @@ def _thumb_strip(df_by_id, ids, cap):
 
 
 def render(df_all: pd.DataFrame, emb: np.ndarray) -> None:
+    """High-similarity pairs section + drone_type label-outlier section."""
     if len(df_all) == 0:
         st.info("No objects to inspect.")
         return

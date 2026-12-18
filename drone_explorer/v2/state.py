@@ -24,10 +24,12 @@ def ensure_defaults() -> None:
 # ---- selection ----
 
 def get_selection() -> list:
+    """Current selection (list of object ids)."""
     return list(st.session_state.selected_ids)
 
 
 def set_selection(ids) -> None:
+    """Replace the selection with `ids`."""
     st.session_state.selected_ids = list(ids)
 
 
@@ -42,20 +44,24 @@ def clear_selection() -> None:
 # ---- map view / zoom ----
 
 def get_view() -> dict:
+    """Current map view: {"x": (lo, hi)|None, "y": (lo, hi)|None}."""
     return st.session_state.map_view
 
 
 def set_view(x_range, y_range) -> None:
+    """Set the map view ranges (None = autoscale)."""
     st.session_state.map_view = {"x": x_range, "y": y_range}
 
 
 # ---- gallery paging ----
 
 def get_page() -> int:
+    """Current gallery page index (0-based)."""
     return int(st.session_state.gal_page)
 
 
 def set_page(page: int) -> None:
+    """Set the gallery page index."""
     st.session_state.gal_page = page
 
 
@@ -70,12 +76,15 @@ def chart_key() -> str:
 # ---- edit undo stack ----
 
 def push_edit_batch(batch: list) -> None:
+    """Push an applied correction batch onto the undo stack."""
     st.session_state.edit_batches.append(list(batch))
 
 
 def pop_edit_batch() -> list | None:
+    """Pop the most recent batch (LIFO), or None when the stack is empty."""
     return st.session_state.edit_batches.pop() if st.session_state.edit_batches else None
 
 
 def has_edit_batch() -> bool:
+    """Whether an undoable batch exists."""
     return bool(st.session_state.edit_batches)

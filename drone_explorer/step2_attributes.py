@@ -23,7 +23,9 @@ TYPES = {"quadcopter": "a photo of a quadcopter drone",
          "helicopter": "a photo of a remote control helicopter drone"}
 
 
-def color_name(h, s, v):   # OpenCV ranges: h 0-179, s and v 0-255
+def color_name(h, s, v):
+    """Name one HSV pixel (OpenCV ranges: h 0-179, s/v 0-255): black/white/
+    gray by value+saturation, else red/orange/yellow/green/blue/purple by hue."""
     if v < 50: return "black"
     if s < 40: return "white" if v > 180 else "gray"
     if h < 10 or h >= 170: return "red"
@@ -51,6 +53,8 @@ def classify_all(h, s, v):
 
 
 def main_color(path):
+    """Most common color name in a masked crop, ignoring the gray background
+    pixels. Returns "gray" (with a warning) if the crop is all background."""
     img = cv2.imread(path)
     if img is None:
         raise FileNotFoundError(path)
@@ -67,6 +71,7 @@ def main_color(path):
 
 
 def get_device():
+    """Best available torch device: cuda, else mps, else cpu."""
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
@@ -75,6 +80,9 @@ def get_device():
 
 
 def main():
+    """Add color/brightness/sharpness (per masked/context crop) and
+    position/drone_type (zero-shot CLIP on the context crop) columns to
+    data/objects.parquet."""
     df = pd.read_parquet("data/objects.parquet").sort_values("id").reset_index(drop=True)
     colors, brights, sharps = [], [], []
     for _, r in df.iterrows():
@@ -98,6 +106,8 @@ def main():
 
     @torch.no_grad()
     def guess(path, choices, threshold=0.7):
+        """Zero-shot CLIP label for one crop: (label, confidence). The label
+        is "unsure" when the top choice is below `threshold`."""
         img = preprocess(Image.open(path).convert("RGB")).unsqueeze(0).to(device)
         a = model.encode_image(img)
         b = model.encode_text(tokenizer(list(choices.values())).to(device))

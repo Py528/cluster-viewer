@@ -27,11 +27,14 @@ _LABELS = {
 
 
 def _label(col: str) -> str:
+    """Friendly widget label: known column -> friendly name, else title-case."""
     return _LABELS.get(col, col.replace("_", " ").title())
 
 
 @dataclass
 class FilterSelections:
+    """Current sidebar filter state: per-column multiselects, numeric ranges,
+    and whether excluded objects are revealed."""
     categoricals: dict = field(default_factory=dict)  # column -> selected values
     numerics: dict = field(default_factory=dict)      # column -> (lo, hi)
     show_excluded: bool = False  # False = excluded objects hidden (default)
@@ -51,6 +54,7 @@ def render(df_all: pd.DataFrame) -> tuple[FilterSelections, str]:
     f = cfg().filters
 
     def _clamp(v, lo, hi):
+        """Clamp v into [lo, hi]."""
         return max(lo, min(hi, v))
 
     with st.sidebar.expander("Filters", expanded=True):

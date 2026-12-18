@@ -54,6 +54,7 @@ def spread(df: pd.DataFrame, gap: float = 0.3) -> pd.DataFrame:
 
 
 def render(df_all: pd.DataFrame) -> pd.DataFrame:
+    """Sidebar toggle; returns df_all spread apart when on, else unchanged."""
     on = st.sidebar.toggle(
         "Spread clusters", value=False,
         help="Pack the clusters apart so they stop overlapping (each cluster "

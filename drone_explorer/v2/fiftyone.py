@@ -19,6 +19,7 @@ import numpy as np
 
 
 def _basename(p) -> str:
+    """Filename part of a path (the join key on both sides)."""
     return Path(str(p)).name
 
 

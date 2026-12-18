@@ -15,5 +15,6 @@ torchvision
 open_clip_torch
 
 # Optional extras (install only if you need them):
-#   fiftyone      -> enables FIFTYONE_BRAIN embedding source (v2/fiftyone.py)
-#   playwright    -> tests/browser_regression.py (also: playwright install chrome)
+#   sphinx       -> docs/ (make -C docs html or sphinx-build -b html docs docs/_build/html)
+#   fiftyone     -> enables FIFTYONE_BRAIN embedding source (v2/fiftyone.py)
+#   playwright   -> tests/browser_regression.py (also: playwright install chrome)

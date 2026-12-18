@@ -15,4 +15,8 @@ UI_REQUIREMENTS.md
 cluster_viewer.md
 
 # component build deps (rebuilt via npm install)
-drone_explorer/v2/components/lasso3d/node_modules/drone_explorer/tests/
+drone_explorer/v2/components/lasso3d/node_modules/
+drone_explorer/tests/
+
+# sphinx build output
+docs/_build/

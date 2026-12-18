@@ -20,6 +20,8 @@ from .config import cfg
 
 @dataclass
 class RadiusResult:
+    """Outcome of one radius-tool pass: the (possibly filtered) table, the
+    circles to draw, and the inside/outside counts."""
     shown: pd.DataFrame
     circles: list = field(default_factory=list)  # [(cx, cy, r), ...] to draw
     radius: float | None = None
@@ -28,6 +30,7 @@ class RadiusResult:
 
 
 def _centroid(df_all: pd.DataFrame, g: int) -> tuple | None:
+    """Mean (x, y) of cluster g's points, or None when the cluster is empty."""
     pts = df_all[df_all["cluster"] == g]
     if pts.empty:
         return None
@@ -35,6 +38,8 @@ def _centroid(df_all: pd.DataFrame, g: int) -> tuple | None:
 
 
 def render(df_all: pd.DataFrame, shown: pd.DataFrame) -> RadiusResult:
+    """Draw the radius sidebar and compute circles/counts/filter. Default off
+    -> shown passes through untouched."""
     with st.sidebar.expander("Radius tool", expanded=True):
         r_cfg = cfg().radius
         enabled = st.toggle("Enable cluster circle", value=False)

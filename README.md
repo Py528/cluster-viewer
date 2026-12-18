@@ -45,6 +45,7 @@ drone_explorer/
     tabs/              # one module per tab (Overview, Gallery, Charts, ...)
   step1..step4_*.py    # pipeline: crops -> embeddings -> clusters
   run_pipeline.sh
+docs/                  # Sphinx API reference (build: sphinx-build -b html docs docs/_build/html)
 ```
 
 The pipeline is deterministic (fixed seeds). The v2 UI is deliberately split so
@@ -54,6 +55,10 @@ a change to one view can't silently break another.
 
 - Full operational docs (dataset schema, pipeline steps, config knobs, demo
   script, limitations): [`drone_explorer/README.md`](drone_explorer/README.md).
+- API reference: the Sphinx docs in [`docs/`](docs/) — build with
+  `drone_explorer/.venv/bin/sphinx-build -b html docs docs/_build/html`,
+  then open `docs/_build/html/index.html`. Every function/class is
+  docstringed and autodoc'ed.
 - The `3d` branch adds a PCA-3D map with a freehand lasso (custom Streamlit
   component).
 - Embeddings are read from `data/embeddings.npy` (never recomputed by the app);

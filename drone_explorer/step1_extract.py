@@ -13,6 +13,12 @@ from pycocotools.coco import COCO
 
 
 def make_crops(img, mask, pad=0.5):
+    """(context, masked) crops for one annotation.
+
+    context: RGB window around the mask bounding box, padded by `pad` of the
+    box size (clipped to the image). masked: the tight bbox crop with every
+    non-mask pixel painted mid-gray (127,127,127).
+    """
     ys, xs = mask.nonzero()
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     px, py = int((x1 - x0) * pad), int((y1 - y0) * pad)
@@ -25,6 +31,7 @@ def make_crops(img, mask, pad=0.5):
 
 
 def size_of(area_px):
+    """COCO-style size bucket: small < 32^2 px, medium < 96^2 px, else large."""
     if area_px < 32 * 32:
         return "small"
     if area_px < 96 * 96:
@@ -33,6 +40,9 @@ def size_of(area_px):
 
 
 def main():
+    """Read data/annotations.json + data/images, write data/objects.parquet
+    and data/crops/. Refuses to run while data/corrections.csv exists (ids
+    would shift and corrections would point at the wrong objects)."""
     if os.path.exists("data/corrections.csv"):
         print("ERROR: data/corrections.csv exists.")
         print("Object ids can change when step1 re-runs, so corrections would point")

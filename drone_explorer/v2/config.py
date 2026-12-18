@@ -4,10 +4,12 @@ Reads ``super_config.json`` from the app root (drone_explorer/), deep-merges
 it over the hardcoded defaults below, and exposes attribute access.
 
 Robustness contract (the app MUST always run):
-  * missing file        -> defaults
-  * missing/extra keys  -> defaults / ignored
-  * malformed JSON      -> defaults
-  * keys starting with "_" (e.g. "_help") are ignored
+
+* missing file        -> defaults
+* missing/extra keys  -> defaults / ignored
+* malformed JSON      -> defaults
+* keys starting with "_" (e.g. "_help") are ignored
+
 So editing super_config.json can never crash the app; worst case a bad value
 falls back to its default.
 
@@ -70,6 +72,8 @@ def _defaults() -> dict:
 
 
 def _deep_merge(base: dict, override) -> dict:
+    """Recursively overlay `override` onto `base`; non-dict overrides are
+    ignored, "_"-prefixed keys are skipped."""
     out = dict(base)
     if not isinstance(override, dict):
         return out
@@ -87,15 +91,18 @@ class _NS:
     """Read-only attribute namespace built from a nested dict."""
 
     def __init__(self, data: dict):
+        """Recursively wrap nested dicts as _NS; "_"-prefixed keys skipped."""
         for k, v in data.items():
             if k.startswith("_"):
                 continue
             setattr(self, k, _NS(v) if isinstance(v, dict) else v)
 
     def get(self, name, default=None):
+        """Attribute access with a default instead of AttributeError."""
         return getattr(self, name, default)
 
     def __repr__(self):
+        """Readable dump of the wrapped values."""
         return f"_NS({ {k: v for k, v in self.__dict__.items()} !r})"
 
 
@@ -103,6 +110,8 @@ _cache: dict = {"mtime": None, "ns": None}
 
 
 def _merged() -> dict:
+    """Defaults deep-merged with super_config.json, cached by file mtime so
+    edits take effect on the next run without a restart."""
     mtime = CONFIG_PATH.stat().st_mtime if CONFIG_PATH.exists() else None
     if _cache["ns"] is not None and _cache["mtime"] == mtime:
         return _cache["ns"]

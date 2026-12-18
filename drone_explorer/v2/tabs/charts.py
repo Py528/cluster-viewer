@@ -20,6 +20,8 @@ _MAX_BAR_COLS = 4
 
 
 def render(shown: pd.DataFrame, df_all: pd.DataFrame, emb: np.ndarray) -> None:
+    """Bar charts of the label columns, cluster×size heatmap (when a size
+    column exists), and the bridge-objects expander."""
     if len(shown) == 0:
         st.info("No objects match the current filters — nothing to chart.")
         return

@@ -13,6 +13,7 @@ from ..config import cfg
 
 
 def render(df_all: pd.DataFrame, emb: np.ndarray, cluster_numbers: list) -> None:
+    """Pick two clusters and draw their shortest k-NN path as thumbnails."""
     if len(cluster_numbers) < 2:
         st.info("Need at least two clusters to build a path.")
         return
