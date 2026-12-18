@@ -66,7 +66,8 @@ a change to one view can't silently break another.
 
 ## Notes
 
-- The test suite is maintained locally and is not part of this repo.
+- Tests live in `dataset_explorer/tests/` (unit + AppTest smoke, config
+  robustness, and a Playwright map suite that needs a separate env).
 - `data/` and the raw dataset are git-ignored — a fresh clone starts in
   placeholder mode until you run the pipeline or copy artifacts in.
 - Escape does not clear the selection (Streamlit blocks page-level key events);

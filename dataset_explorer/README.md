@@ -99,6 +99,17 @@ it drops the step2–4 columns, and a full re-run can shift ids.
   Corrections are applied on load and excluded objects are hidden by default
   (sidebar toggle to show them).
 
+## Testing
+
+```zsh
+.venv/bin/python tests/test_v2_components.py   # pure units + AppTest smoke
+.venv/bin/python tests/test_super_config.py    # config-merge robustness
+```
+
+The Playwright map suite (`tests/browser_regression.py`) needs playwright +
+system Chrome and the app already running on 8502; it is not part of the main
+requirements (install it in a separate env, e.g. `pip install playwright`).
+
 ## Suggested demo script (~2 min)
 
 1. **Filters** — sidebar: narrow `drone_type` / cluster, show the Shown counter move.

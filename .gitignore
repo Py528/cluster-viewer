@@ -16,7 +16,6 @@ cluster_viewer.md
 
 # component build deps (rebuilt via npm install)
 dataset_explorer/v2/components/lasso3d/node_modules/
-dataset_explorer/tests/
 
 # sphinx build output
 docs/_build/
