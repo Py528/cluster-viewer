@@ -90,7 +90,10 @@ One command runs all steps, logging to `pipeline.log` and writing a
 | `step4_cluster.py` | UMAP 2D projection + HDBSCAN clustering | `cluster`, `x`, `y` columns |
 
 Row `i` of `embeddings.npy` is object `id i`. Do **not** re-run step1 casually:
-it drops the step2–4 columns, and a full re-run can shift ids.
+it drops the step2–4 columns, and a full re-run can shift ids. If
+`corrections.csv` must survive a re-run, pass `--remap`: step1 backs it up
+(`corrections.csv.bak`) and remaps each correction id via the image+bbox key
+(dropping corrections that no longer match, with a printed count).
 
 ## Configuration
 

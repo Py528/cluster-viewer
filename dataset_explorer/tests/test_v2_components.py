@@ -379,6 +379,28 @@ _sys.argv = _old_argv
 if _old_env is not None:
     _os.environ["FIFTYONE_BRAIN"] = _old_env
 
+# ---------------------------------------------------------------- step1 remap
+print("step1 remap:")
+import step1_extract as s1  # noqa: E402
+
+_s1_old = [{"image_file": "a.png", "bbox_x": 1, "bbox_y": 2, "bbox_w": 3, "bbox_h": 4}]
+_s1_new = [
+    {"image_file": "a.png", "bbox_x": 1, "bbox_y": 2, "bbox_w": 3, "bbox_h": 4},
+    {"image_file": "b.png", "bbox_x": 9, "bbox_y": 9, "bbox_w": 1, "bbox_h": 1},
+]
+_s1_old_map = {7: s1._bbox_key(_s1_old[0])}
+_s1_new_map = {s1._bbox_key(r): i for i, r in enumerate(_s1_new)}
+_s1_rm, _s1_drop = s1.remap_correction_rows(
+    [(7, "color", "red"), (8, "size", "large"), (7, "excluded", "yes")],
+    _s1_old_map, _s1_new_map)
+check("remap keeps matched corrections under new ids",
+      _s1_rm == [(0, "color", "red"), (0, "excluded", "yes")] and _s1_drop == 1,
+      (_s1_rm, _s1_drop))
+_s1_rm2, _s1_drop2 = s1.remap_correction_rows(
+    [(3, "color", "red")], {3: ("a.png", 99, 99, 1, 1)}, _s1_new_map)
+check("remap drops corrections whose key has no new match",
+      _s1_rm2 == [] and _s1_drop2 == 1, (_s1_rm2, _s1_drop2))
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
