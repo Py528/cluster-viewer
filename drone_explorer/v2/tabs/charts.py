@@ -1,6 +1,9 @@
 """Charts tab: category bars, cluster×size heatmap, bridge objects.
 
-Depends on: constants, analysis, thumbs.
+Bar charts cover the table's label columns (schema-discovered, up to 4); the
+heatmap needs a `size` column and is skipped without one.
+
+Depends on: constants, analysis, schema, thumbs.
 """
 from __future__ import annotations
 
@@ -10,8 +13,10 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from .. import analysis, thumbs
+from .. import analysis, schema, thumbs
 from ..config import cfg
+
+_MAX_BAR_COLS = 4
 
 
 def render(shown: pd.DataFrame, df_all: pd.DataFrame, emb: np.ndarray) -> None:
@@ -19,29 +24,34 @@ def render(shown: pd.DataFrame, df_all: pd.DataFrame, emb: np.ndarray) -> None:
         st.info("No objects match the current filters — nothing to chart.")
         return
 
-    col_a, col_b = st.columns(2)
-    col_c, col_d = st.columns(2)
-    for holder, col_name in ((col_a, "size"), (col_b, "color"),
-                             (col_c, "position"), (col_d, "drone_type")):
-        counts = shown[col_name].value_counts().reset_index()
-        counts.columns = [col_name, "count"]
-        holder.plotly_chart(
-            px.bar(counts, x=col_name, y="count", color_discrete_sequence=["#117733"]),
-            use_container_width=True,
-        )
+    bar_cols = [c for c in schema.categorical_columns(shown)
+                if c != "cluster"][:_MAX_BAR_COLS]
+    for i in range(0, len(bar_cols), 2):
+        pair = st.columns(2)
+        for j, col_name in enumerate(bar_cols[i:i + 2]):
+            counts = shown[col_name].value_counts().reset_index()
+            counts.columns = [col_name, "count"]
+            pair[j].plotly_chart(
+                px.bar(counts, x=col_name, y="count",
+                       color_discrete_sequence=["#117733"]),
+                use_container_width=True,
+            )
 
-    st.subheader("Cluster × size")
-    heat = shown[shown["cluster"] != -1].pivot_table(
-        index="cluster", columns="size", values="id", aggfunc="count", fill_value=0)
-    if heat.empty:
-        st.caption("No clustered objects in the current view.")
-    else:
-        hfig = go.Figure(go.Heatmap(
-            z=heat.values, x=list(heat.columns), y=[str(v) for v in heat.index],
-            colorscale="Greens", colorbar=dict(title="count")))
-        hfig.update_layout(height=380, template="plotly_white",
-                           margin=dict(l=10, r=10, t=10, b=10))
-        st.plotly_chart(hfig, use_container_width=True)
+    if "size" in shown.columns:
+        st.subheader("Cluster × size")
+        heat = shown[shown["cluster"] != -1].pivot_table(
+            index="cluster", columns="size", values="id", aggfunc="count",
+            fill_value=0)
+        if heat.empty:
+            st.caption("No clustered objects in the current view.")
+        else:
+            hfig = go.Figure(go.Heatmap(
+                z=heat.values, x=list(heat.columns),
+                y=[str(v) for v in heat.index],
+                colorscale="Greens", colorbar=dict(title="count")))
+            hfig.update_layout(height=380, template="plotly_white",
+                               margin=dict(l=10, r=10, t=10, b=10))
+            st.plotly_chart(hfig, use_container_width=True)
 
     with st.expander(f"Bridge objects ({len(shown)} shown — computed on all objects)"):
         ch = cfg().charts

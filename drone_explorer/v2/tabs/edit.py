@@ -5,7 +5,11 @@ explicit count + confirm button. Adds an "excluded" (yes/no) flag; excluded
 objects are hidden from the views by default (toggle in the sidebar filters).
 Undo reverts the last applied batch.
 
-Depends on: constants, state.
+Schema-driven: the editable fields are the table's label columns — a known
+vocabulary when the column matches EDITABLE_COLS, free text otherwise — plus
+the excluded flag.
+
+Depends on: constants, schema, state.
 """
 from __future__ import annotations
 
@@ -14,11 +18,21 @@ import csv
 import pandas as pd
 import streamlit as st
 
-from .. import state
+from .. import schema, state
 from ..constants import CORRECTIONS_CSV, EDITABLE_COLS
 
-# Editable fields: the label columns plus the "excluded" yes/no flag.
+# Editable fields for the drone schema (kept for reference/tests): the label
+# columns plus the "excluded" yes/no flag.
 _FIELDS = {**EDITABLE_COLS, "excluded": ["yes", "no"]}
+
+
+def _fields_for(df_all: pd.DataFrame) -> dict:
+    """Editable fields for THIS table: label columns present (vocabulary when
+    known, None -> free-text input) plus the excluded flag."""
+    fields = {c: EDITABLE_COLS.get(c)
+              for c in schema.categorical_columns(df_all) if c != "cluster"}
+    fields["excluded"] = ["yes", "no"]
+    return fields
 
 
 def _targets(df_all: pd.DataFrame, selected_ids: list, scope: str,
@@ -96,11 +110,17 @@ def render(df_all: pd.DataFrame, selected_ids: list) -> None:
     st.caption(f"**{n}** object(s) in scope.")
 
     fcol, vcol = st.columns(2)
-    field = fcol.selectbox("Field", list(_FIELDS))
-    new_value = vcol.selectbox("New value", _FIELDS[field])
+    fields = _fields_for(df_all)
+    field = fcol.selectbox("Field", list(fields))
+    vocab = fields[field]
+    new_value = (vcol.selectbox("New value", vocab) if vocab
+                 else vcol.text_input("New value"))
     if st.button(f"Apply to {n} object(s)", type="primary",
                  help="Writes one correction per in-scope object; undoable."):
-        rows = [(t, field, new_value) for t in targets]
+        if not str(new_value).strip():
+            st.warning("Enter a value first.")
+            return
+        rows = [(t, field, str(new_value)) for t in targets]
         _append_corrections(rows)
         state.push_edit_batch(rows)
         st.cache_data.clear()

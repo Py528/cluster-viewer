@@ -2,9 +2,10 @@
 
 1. High-similarity pairs: object pairs with cosine similarity > 0.98 in
    embedding space (near-duplicates; may be within or across clusters).
-2. drone_type outliers: objects whose drone_type differs from at least 8 of
-   their 10 nearest neighbours. Neighbours labelled "unsure" are ignored in the
-   comparison, and objects whose own drone_type is "unsure" are not flagged.
+2. Label outliers (when the table has a `drone_type` column): objects whose
+   drone_type differs from at least 8 of their 10 nearest neighbours.
+   Neighbours labelled "unsure" are ignored in the comparison, and objects
+   whose own drone_type is "unsure" are not flagged.
 
 Both are cached (keyed on the embeddings). Depends on: thumbs.
 """
@@ -92,6 +93,10 @@ def render(df_all: pd.DataFrame, emb: np.ndarray) -> None:
                  f"(cluster {int(cluster_of.loc[b])}) · sim **{s:.3f}**")
 
     st.divider()
+    if "drone_type" not in df_all.columns:
+        st.caption("Label-outlier view skipped: this dataset has no "
+                   "`drone_type` column.")
+        return
     st.subheader(f"drone_type disagrees with neighbours (≥ {MIN_DIFFER} of {NN_K})")
     flags = type_outliers(emb, tuple(df_all["drone_type"].tolist()))
     st.caption(f"{len(flags)} object(s) whose drone_type differs from at least "

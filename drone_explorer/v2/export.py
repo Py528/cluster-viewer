@@ -52,13 +52,20 @@ def _bbox_from_row(row) -> list:
     return [x, y, w, h]
 
 
-def build_coco(df: pd.DataFrame, category_name: str = "drone") -> dict:
+def build_coco(df: pd.DataFrame, category_name: str | None = None) -> dict:
     """COCO dict for the rows of `df`. Original masks win; bbox is the fallback
-    when no segmentation is found for the ann_id."""
+    when no segmentation is found for the ann_id. category_name defaults to the
+    mode of the table's `category` column ("object" when absent)."""
+    if category_name is None:
+        category_name = (str(df["category"].mode()[0])
+                         if "category" in df.columns and len(df) else "object")
     anc = _annotations()
     images: list = []
     annotations: list = []
     img_id_by_file: dict = {}
+    # corrected/current attributes to carry (only the columns the table has)
+    attr_cols = [c for c in ("category", "drone_type", "color", "position", "size")
+                 if c in df.columns]
 
     for _, row in df.iterrows():
         fname = str(row["image_file"])
@@ -90,11 +97,7 @@ def build_coco(df: pd.DataFrame, category_name: str = "drone") -> dict:
             "segmentation": segmentation,
             "ann_id": _ann_id_of(row),           # traceability to the source
             # corrected/current attributes (df already has corrections applied):
-            "category": row.get("category"),
-            "drone_type": row.get("drone_type"),
-            "color": row.get("color"),
-            "position": row.get("position"),
-            "size": row.get("size"),
+            **{c: row.get(c) for c in attr_cols},
         })
 
     return {"images": images, "annotations": annotations,

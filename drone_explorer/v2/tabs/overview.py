@@ -1,11 +1,11 @@
 """Overview tab: one row per cluster (-1 outliers last).
 
-Each row shows the cluster's count, the most common drone_type / color / size /
-position, and the 8 objects closest (cosine similarity) to the cluster's
-embedding-space mean.
+Each row shows the cluster's count, the most common values of the table's
+label columns (schema-discovered, up to 4), and the 8 objects closest
+(cosine similarity) to the cluster's embedding-space mean.
 
-Depends on: analysis, thumbs. (Dataset-level summary: uses ALL objects, not the
-filtered view — cluster membership does not change with filters.)
+Depends on: analysis, schema, thumbs. (Dataset-level summary: uses ALL objects,
+not the filtered view — cluster membership does not change with filters.)
 """
 from __future__ import annotations
 
@@ -13,12 +13,24 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from .. import analysis, thumbs
+from .. import analysis, schema, thumbs
 
 _CLOSEST = 8
-_COLS = [1.1, 0.7, 1.3, 1.1, 0.9, 0.9, 5.0]
-_LABELS = ["cluster", "count", "drone_type", "color", "size", "position",
-           f"{_CLOSEST} closest to cluster mean"]
+_MAX_MODE_COLS = 4
+
+
+def _mode_cols(df_all: pd.DataFrame) -> list:
+    """The label columns summarised with a mode (cluster excluded, capped)."""
+    return [c for c in schema.categorical_columns(df_all) if c != "cluster"][
+        :_MAX_MODE_COLS]
+
+
+def _widths(n_mode: int) -> list:
+    return [1.1, 0.7] + [0.9] * n_mode + [5.0]
+
+
+def _labels(mcols: list) -> list:
+    return ["cluster", "count", *mcols, f"{_CLOSEST} closest to cluster mean"]
 
 
 def _mode(members: pd.DataFrame, col: str) -> str:
@@ -38,14 +50,15 @@ def render(df_all: pd.DataFrame, emb: np.ndarray) -> None:
     if len(df_all) == 0:
         st.info("No objects to summarise.")
         return
+    mcols = _mode_cols(df_all)
 
     present = df_all["cluster"].unique().tolist()
     clusters = sorted([c for c in present if c != -1])
     if -1 in present:
         clusters.append(-1)
 
-    header = st.columns(_COLS)
-    for col, lab in zip(header, _LABELS):
+    header = st.columns(_widths(len(mcols)))
+    for col, lab in zip(header, _labels(mcols)):
         col.markdown(f"**{lab}**")
     st.divider()
 
@@ -55,14 +68,12 @@ def render(df_all: pd.DataFrame, emb: np.ndarray) -> None:
         if len(members) == 0:
             continue
         nearest = _closest_ids(emb, members)
-        row = st.columns(_COLS)
+        row = st.columns(_widths(len(mcols)))
         row[0].markdown(f"**{c}**" if c != -1 else "**-1** _(outliers)_")
         row[1].write(len(members))
-        row[2].write(_mode(members, "drone_type"))
-        row[3].write(_mode(members, "color"))
-        row[4].write(_mode(members, "size"))
-        row[5].write(_mode(members, "position"))
-        with row[6]:
+        for i, mc in enumerate(mcols):
+            row[2 + i].write(_mode(members, mc))
+        with row[2 + len(mcols)]:
             img_cols = st.columns(len(nearest))
             for ic, oid in zip(img_cols, nearest):
                 rowdf = by_id.loc[int(oid)]

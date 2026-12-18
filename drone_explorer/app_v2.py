@@ -1,4 +1,4 @@
-"""Drone Dataset Explorer — alternate UI (v2).
+"""Dataset Explorer — alternate UI (v2).
 
 Read-only consumer of the pipeline artifacts in data/:
   data/objects.parquet, data/embeddings.npy, data/corrections.csv, data/images/
@@ -44,7 +44,7 @@ from v2 import clustering, data, export, filters, layout, mapfig, radius, select
 from v2.config import cfg
 from v2.tabs import charts, edit, gallery, overview, pathtab, problems
 
-st.set_page_config(page_title="Drone Dataset Explorer", layout="wide",
+st.set_page_config(page_title="Dataset Explorer", layout="wide",
                    initial_sidebar_state="expanded")
 
 # ---------------------------------------------------------------------------
@@ -91,25 +91,27 @@ c4.metric("Outliers", f"{int((shown['cluster'] == -1).sum()):,}")
 st.sidebar.download_button(
     "Download shown objects (CSV)",
     data=shown.to_csv(index=False).encode("utf-8"),
-    file_name="drone_objects_shown.csv",
+    file_name="objects_shown.csv",
     mime="text/csv",
     use_container_width=True,
 )
 
-# COCO export: shown + non-excluded objects, original masks + corrected attrs.
-_export_df = shown
-if "excluded" in shown.columns:
-    _export_df = shown[shown["excluded"].astype(str) != "yes"]
-_coco_bytes = json.dumps(export.build_coco(_export_df)).encode("utf-8")
-st.sidebar.download_button(
-    f"Download COCO JSON ({len(_export_df):,} non-excluded)",
-    data=_coco_bytes,
-    file_name="drone_objects_coco.json",
-    mime="application/json",
-    use_container_width=True,
-    help="Shown, non-excluded objects as COCO: original masks + corrected "
-         "attributes (drone_type/color/position/size).",
-)
+# COCO export (needs an image_file column to key images): shown +
+# non-excluded objects, original masks + corrected attributes.
+if "image_file" in df_all.columns:
+    _export_df = shown
+    if "excluded" in shown.columns:
+        _export_df = shown[shown["excluded"].astype(str) != "yes"]
+    _coco_bytes = json.dumps(export.build_coco(_export_df)).encode("utf-8")
+    st.sidebar.download_button(
+        f"Download COCO JSON ({len(_export_df):,} non-excluded)",
+        data=_coco_bytes,
+        file_name="objects_coco.json",
+        mime="application/json",
+        use_container_width=True,
+        help="Shown, non-excluded objects as COCO: original masks + corrected "
+             "attributes (whatever attribute columns the table has).",
+    )
 
 # ---------------------------------------------------------------------------
 # Map: header, zoom controls, figure, selection handling

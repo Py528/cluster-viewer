@@ -12,11 +12,24 @@ from .. import state, thumbs
 from ..config import cfg
 from ..constants import GALLERY_MODES
 
+# Attribute columns shown in the thumbnail caption, in priority order
+# (whichever the table has).
+_ATTR_COLS = ("drone_type", "color", "size", "position")
+
 
 def _similarity_caption(row: pd.Series, sims: np.ndarray | None) -> str:
     if sims is None:
         return "sim —"
     return f"sim {float(sims[int(row['id'])]):.3f}"
+
+
+def _caption(row: pd.Series, sims: np.ndarray | None) -> str:
+    parts = [f"{int(row['id'])}"]
+    attrs = " | ".join(str(row[c]) for c in _ATTR_COLS if c in row.index)
+    if attrs:
+        parts.append(attrs)
+    parts += [f"cluster {int(row['cluster'])}", _similarity_caption(row, sims)]
+    return " | ".join(parts)
 
 
 def _thumb_grid(src: pd.DataFrame, page: int, n_pages: int, mode: str,
@@ -34,9 +47,7 @@ def _thumb_grid(src: pd.DataFrame, page: int, n_pages: int, mode: str,
                     st.empty()
                     continue
                 col.image(thumbs.get_thumb(row, mode), use_container_width=True)
-                col.caption(f"{int(row['id'])} | {row['drone_type']} | "
-                            f"cluster {int(row['cluster'])} | "
-                            f"{_similarity_caption(row, sims)}")
+                col.caption(_caption(row, sims))
     prev_c, mid_c, next_c = st.columns([1, 2, 1])
     if prev_c.button("Prev", disabled=page == 0, use_container_width=True):
         state.set_page(page - 1)
