@@ -36,6 +36,22 @@ Everything else is optional and auto-discovered (`v2/schema.py`):
   button (hidden without `image_file`).
 - **`category`** → COCO export category name (mode of the column).
 
+## Embeddings source
+
+By default the app reads `data/embeddings.npy` (row `i` = object `id i`) and
+never recomputes. To supply embeddings from a FiftyOne dataset/brain instead of
+running DINOv2 (step3), set the name via env or a forwarded arg:
+
+```zsh
+FIFTYONE_BRAIN=my_brain .venv/bin/streamlit run app_v2.py --server.port 8502
+# or: .venv/bin/streamlit run app_v2.py -- --fiftyone my_brain
+```
+
+The loader (`v2/fiftyone.py`) joins on image basename (`image_file` <->
+FiftyOne `filepath`); each object inherits its image's embedding. It is an
+optional dependency: if fiftyone is missing, the brain can't be read, or not
+every image matches, the app warns and falls back to `embeddings.npy`.
+
 ## Quick start
 
 ```zsh

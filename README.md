@@ -68,6 +68,8 @@ so it lives outside the main requirements.
   script, limitations): [`drone_explorer/README.md`](drone_explorer/README.md).
 - The `3d` branch adds a PCA-3D map with a freehand lasso (custom Streamlit
   component).
+- Embeddings are read from `data/embeddings.npy` (never recomputed by the app);
+  set `FIFTYONE_BRAIN=<name>` to pull them from a FiftyOne brain instead.
 
 ## Notes
 

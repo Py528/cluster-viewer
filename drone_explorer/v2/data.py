@@ -5,6 +5,8 @@ Depends on: constants.
 """
 from __future__ import annotations
 
+import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +14,20 @@ import pandas as pd
 import streamlit as st
 
 from . import constants as C
+from . import fiftyone as fo_src
+
+
+def brain_name() -> str | None:
+    """FiftyOne brain/dataset name from env (FIFTYONE_BRAIN) or a
+    `--fiftyone <name>` arg forwarded after `streamlit run ... --`."""
+    name = os.environ.get("FIFTYONE_BRAIN")
+    if name:
+        return name
+    if "--fiftyone" in sys.argv:
+        i = sys.argv.index("--fiftyone")
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return None
 
 
 def _placeholder_data() -> tuple[pd.DataFrame, np.ndarray]:
@@ -102,6 +118,15 @@ def load_data() -> tuple[pd.DataFrame, np.ndarray, bool]:
     if C.OBJECTS_PARQUET.exists():
         df = pd.read_parquet(C.OBJECTS_PARQUET).reset_index(drop=True)
         df = _apply_corrections(df)
+        # Optional FiftyOne source (env FIFTYONE_BRAIN or --fiftyone <name>):
+        # if it aligns to every object, use it instead of recomputing/np.load.
+        brain = brain_name()
+        if brain and "image_file" in df.columns:
+            emb_fo, reason = fo_src.load_embeddings(df, brain)
+            if emb_fo is not None:
+                return df, emb_fo, False
+            st.warning(f"FIFTYONE_BRAIN={brain!r}: {reason} — "
+                       "falling back to data/embeddings.npy.")
         emb_path = C.EMBEDDINGS_NPY if C.EMBEDDINGS_NPY.exists() else None
         if emb_path is not None:
             emb = np.load(emb_path).astype(np.float32)

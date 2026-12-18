@@ -338,6 +338,39 @@ _ids, _cls = selection.decode_points([
     {"customdata": None}])
 check("decode splits centroid vs object", _ids == [3] and _cls == [5], (_ids, _cls))
 
+# ---------------------------------------------------------------- fiftyone
+print("fiftyone:")
+from v2 import fiftyone as fo_src  # noqa: E402
+
+_fo_df = pd.DataFrame({"image_file": ["a/img1.png", "b/img2.png"]})
+_fo_map = {"img2.png": [0.0, 1.0], "img1.png": [1.0, 0.0]}
+_fo_mat = fo_src.align_vectors(_fo_df["image_file"].tolist(), _fo_map)
+check("align_vectors matches by basename in df order",
+      _fo_mat is not None and _fo_mat.shape == (2, 2)
+      and _fo_mat[0].tolist() == [1.0, 0.0] and _fo_mat[1].tolist() == [0.0, 1.0],
+      _fo_mat)
+_fo_miss = fo_src.align_vectors(["a/img1.png", "a/unknown.png"], _fo_map)
+check("align_vectors refuses partial match", _fo_miss is None, _fo_miss)
+# fiftyone is not installed here -> loader must degrade, not raise
+_fo_res, _fo_reason = fo_src.load_embeddings(_fo_df, "nope")
+check("load_embeddings degrades without fiftyone", _fo_res is None and _fo_reason,
+      (_fo_res, _fo_reason))
+import os as _os  # noqa: E402
+import sys as _sys  # noqa: E402
+from v2 import data as _data  # noqa: E402
+_old_env = _os.environ.pop("FIFTYONE_BRAIN", None)
+_old_argv = list(_sys.argv)
+check("brain_name none by default", _data.brain_name() is None, _data.brain_name())
+_os.environ["FIFTYONE_BRAIN"] = "env_brain"
+check("brain_name reads env", _data.brain_name() == "env_brain", _data.brain_name())
+_os.environ.pop("FIFTYONE_BRAIN")
+_sys.argv = ["app_v2.py", "--", "--fiftyone", "arg_brain"]
+check("brain_name reads --fiftyone arg", _data.brain_name() == "arg_brain",
+      _data.brain_name())
+_sys.argv = _old_argv
+if _old_env is not None:
+    _os.environ["FIFTYONE_BRAIN"] = _old_env
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
