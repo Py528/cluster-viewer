@@ -14,7 +14,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from v2 import filters, geometry, mapfig, selection  # noqa: E402
+from v2 import filters, geometry, mapfig, schema, selection  # noqa: E402
 
 FAILS = []
 
@@ -98,14 +98,36 @@ fdf = pd.DataFrame({
     "area_frac": [0.001, 0.005, 0.02, 0.09], "id": [0, 1, 2, 3],
     "x": [0.0] * 4, "y": [0.0] * 4,
 })
-s = filters.FilterSelections(brightness=(50.0, 210.0), sharpness=(0.0, 10.0),
-                             area=(0.002, 0.05))
+s = filters.FilterSelections(numerics={"brightness": (50.0, 210.0),
+                                       "sharpness": (0.0, 10.0),
+                                       "area_frac": (0.002, 0.05)})
 out = filters.apply_filters(fdf, s)
 check("filters brightness+area", list(out["id"]) == [1, 2], list(out["id"]))
-s.category = ["drone"]
-s.cluster = [0]
+s.categoricals = {"category": ["drone"], "cluster": [0]}
 out2 = filters.apply_filters(fdf, s)
 check("filters multiselect passthrough", list(out2["id"]) == [1, 2], list(out2["id"]))
+
+# ---------------------------------------------------------------- schema
+print("schema:")
+check("schema categorical discovery",
+      schema.categorical_columns(fdf) ==
+      ["category", "cluster", "color", "drone_type", "position", "size"],
+      schema.categorical_columns(fdf))
+check("schema numeric discovery",
+      schema.numeric_filter_columns(fdf) == ["brightness", "sharpness", "area_frac"])
+# a generic dataset with no drone vocabulary at all
+gdf = pd.DataFrame({"id": [0, 1, 2], "cluster": [0, 1, -1],
+                    "x": [0.0, 1.0, 2.0], "y": [0.0, 1.0, 0.0],
+                    "kind": ["a", "b", "a"], "score": [1.0, 2.0, 3.0]})
+check("schema generic categorical discovery",
+      schema.categorical_columns(gdf) == ["cluster", "kind"],
+      schema.categorical_columns(gdf))
+check("schema generic has no drone numerics",
+      schema.numeric_filter_columns(gdf) == [])
+s_g = filters.FilterSelections(categoricals={"kind": ["a"]})
+check("apply_filters works on generic schema",
+      list(filters.apply_filters(gdf, s_g)["id"]) == [0, 2],
+      list(filters.apply_filters(gdf, s_g)["id"]))
 
 # ---------------------------------------------------------------- overview
 print("overview:")
@@ -149,8 +171,9 @@ check("edit _FIELDS has excluded yes/no",
       edit._FIELDS.get("excluded") == ["yes", "no"])
 fdf2 = fdf.copy()
 fdf2["excluded"] = ["no", "yes", "no", "yes"]
-s_ex = filters.FilterSelections(brightness=(0.0, 255.0), sharpness=(0.0, 10.0),
-                                area=(0.0, 1.0))
+s_ex = filters.FilterSelections(numerics={"brightness": (0.0, 255.0),
+                                          "sharpness": (0.0, 10.0),
+                                          "area_frac": (0.0, 1.0)})
 out_h = filters.apply_filters(fdf2, s_ex)
 check("excluded hidden by default", list(out_h["id"]) == [0, 2], list(out_h["id"]))
 s_ex.show_excluded = True
