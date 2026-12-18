@@ -1,8 +1,8 @@
 #!/bin/zsh
 # Runs the full pipeline to completion, logging to pipeline.log and writing a
 # pipeline.done sentinel at the end. Detached so it survives on its own.
-cd /Users/pranavshinde/Developer/cluster_viewer/drone_explorer || exit 1
-PY=../.venv/bin/python
+cd "$(dirname "$0")" || exit 1
+PY=.venv/bin/python
 rm -f pipeline.done
 {
   echo "=== pipeline start $(date) ==="

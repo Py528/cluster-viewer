@@ -40,7 +40,7 @@ Everything else is optional and auto-discovered (`v2/schema.py`):
 
 ```zsh
 cd drone_explorer
-../.venv/bin/streamlit run app_v2.py --server.port 8502
+.venv/bin/streamlit run app_v2.py --server.port 8502
 ```
 
 Open http://localhost:8502. If `data/` artifacts are missing, the app shows a
@@ -82,13 +82,13 @@ it drops the step2–4 columns, and a full re-run can shift ids.
 ## Testing
 
 ```zsh
-../.venv/bin/python tests/test_v2_components.py   # pure units + AppTest smoke
-../.venv/bin/python tests/test_super_config.py    # config merge robustness
-/tmp/pwenv/bin/python tests/browser_regression.py # Playwright map suite (needs the app running on 8502)
+.venv/bin/python tests/test_v2_components.py   # pure units + AppTest smoke
+.venv/bin/python tests/test_super_config.py    # config merge robustness
 ```
 
-The browser suite needs a playwright-enabled interpreter with system Chrome and
-the server already running (`../.venv/bin/streamlit run app_v2.py --server.port 8502 --server.headless true`).
+The Playwright map suite (`tests/browser_regression.py`) needs playwright +
+system Chrome and the app already running on 8502; it is not part of the main
+requirements (install it in a separate env, e.g. `pip install playwright`).
 
 ## Suggested demo script (~2 min)
 

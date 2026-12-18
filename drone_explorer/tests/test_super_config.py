@@ -4,7 +4,7 @@ Verifies the robustness contract: missing file -> defaults; partial/modified
 file -> merged over defaults (untouched sections keep defaults); components
 actually read the values. Run from drone_explorer/:
 
-    ../.venv/bin/python tests/test_super_config.py
+    .venv/bin/python tests/test_super_config.py
 """
 import json
 import shutil

@@ -3,7 +3,7 @@
 Pure components (geometry, selection, mapfig, filters) are tested without
 streamlit; an AppTest smoke covers the full wiring. Run from drone_explorer/:
 
-    ../.venv/bin/python tests/test_v2_components.py
+    .venv/bin/python tests/test_v2_components.py
 """
 import sys
 from pathlib import Path

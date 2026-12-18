@@ -1,66 +1,78 @@
-# Embedding Cluster Explorer
+# Cluster Viewer
 
-A Streamlit explorer for object-detection datasets: it extracts every annotated
-object, embeds it (DINOv2), clusters it (UMAP + HDBSCAN) and serves an
-interactive UI — 2D embedding map with lasso/box selection, cluster tools,
-thumbnail gallery, attribute charts, embedding-graph path analysis, in-app
-label corrections and COCO/CSV export.
+An interactive explorer for object-detection datasets. It embeds every annotated
+object, clusters it in embedding space, and gives you a browser UI to inspect,
+filter, correct and export the data — lasso the 2D map, jump to a cluster's
+thumbnails, fix noisy labels in place, and download clean CSV/COCO.
 
-The app is schema-driven: it needs only `id`, `cluster` and 2D map coordinates
-plus an embedding matrix, and it auto-discovers whatever attribute columns the
-dataset has — so it works with any detection dataset, not just drones (the
-bundled example pipeline is drone detection).
+It is **schema-driven**: the only hard requirement is `id`, `cluster` and 2D
+coordinates plus an embedding matrix. Whatever attribute columns your dataset
+has, the UI discovers and exposes them — so it works with any detection dataset,
+not just the drone example bundled here.
 
-## What it does
+![Object map](drone_explorer/docs/screenshot.png)
 
-- **Pipeline** (`run_pipeline.sh`): COCO masks -> context + masked crops -> DINOv2 embeddings -> UMAP 2D map + HDBSCAN clusters. Deterministic (fixed seeds).
-- **2D embedding map** (Plotly) with point / box / lasso selection; selection feeds the gallery and the edit tab.
-- **Cluster tools** — centroid click selects a whole cluster, live custom k-means, auto-spread to de-overlap clusters, radius keep/remove filter.
-- **Gallery** — thumbnails of the selection with crop modes (context / masked / full image), degrading to placeholders when images are absent.
-- **Path analysis** — k-NN + Dijkstra chain of objects between two clusters; bridge/outlier views.
-- **Edit / corrections** — batch attribute fixes (selection or whole cluster), excluded flag, undo stack; corrections persist in `data/corrections.csv`.
-- **Export** — CSV of shown objects, or COCO JSON with original masks + corrected attributes.
-- **`3d` branch** — a PCA-3D embedding map with a freehand lasso implemented as a custom Streamlit component.
+## What you can do
 
-## Stack
-
-Python 3.10+, Streamlit, Plotly, pandas/pyarrow, scikit-learn, UMAP, OpenCV,
-DINOv2 (torch), OpenCLIP. The UI is split into single-concern modules under
-`drone_explorer/v2/` (pure components are unit-testable without Streamlit).
+- **Inspect** — 2D embedding map (UMAP) with point / box / lasso selection; zoom, reset, scroll.
+- **Cluster** — click a centroid to select a whole cluster, live k-means re-clustering, auto-spread to de-overlap, radius keep/remove filter.
+- **Browse** — thumbnail gallery of the selection with crop modes; per-attribute charts; cluster overview table.
+- **Analyze** — k-NN + Dijkstra path between two clusters; bridge (ambiguous) and near-duplicate objects.
+- **Correct** — batch attribute fixes and an exclude flag with an undo stack; corrections persist to `data/corrections.csv`.
+- **Export** — CSV of what's shown, or COCO JSON with original masks + corrected attributes.
 
 ## Quick start
 
 ```zsh
 cd drone_explorer
-python -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-./run_pipeline.sh               # steps 1-4, logs to pipeline.log
-../.venv/bin/streamlit run app_v2.py --server.port 8502
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+./run_pipeline.sh                                  # build data/ from your COCO annotations
+.venv/bin/streamlit run app_v2.py --server.port 8502
 ```
 
-Open http://localhost:8502. With no real artifacts the app shows a
-clearly-labeled placeholder dataset so every view stays browsable. For real
-data, drop images in `data/images` and a COCO file at `data/annotations.json`,
-then run the pipeline.
+Open <http://localhost:8502>. With no data present the app shows a clearly
+labeled placeholder dataset so every view stays browsable. For real data, put
+images in `drone_explorer/data/images` and a COCO file at
+`drone_explorer/data/annotations.json`, then run the pipeline.
 
-## Docs
+## How it's organized
 
-- `drone_explorer/README.md` — run instructions, pipeline, config, demo script, dataset schema, known limitations.
+```
+drone_explorer/
+  app_v2.py            # composition entry: wires the UI together
+  v2/                  # single-concern modules (pure ones unit-testable)
+    data/ filters/ mapfig/ radius/ selection/ state/ ...
+    tabs/              # one module per tab (Overview, Gallery, Charts, ...)
+  step1..step4_*.py    # pipeline: crops -> embeddings -> clusters
+  run_pipeline.sh
+```
+
+The pipeline is deterministic (fixed seeds). The v2 UI is deliberately split so
+a change to one view can't silently break another.
 
 ## Testing
 
 ```zsh
-../.venv/bin/python tests/test_v2_components.py   # pure units + AppTest smoke
-../.venv/bin/python tests/test_super_config.py    # config merge robustness
+cd drone_explorer
+.venv/bin/python tests/test_v2_components.py    # unit tests + AppTest smoke
+.venv/bin/python tests/test_super_config.py     # config-merge robustness
 ```
 
-A Playwright browser-regression suite for the map lives in
-`tests/browser_regression.py` (needs the app running on 8502).
+A Playwright map suite (`tests/browser_regression.py`) exists for the map
+interactions; it needs playwright + system Chrome and the app running on 8502,
+so it lives outside the main requirements.
+
+## More
+
+- Full operational docs (dataset schema, pipeline steps, config knobs, demo
+  script, limitations): [`drone_explorer/README.md`](drone_explorer/README.md).
+- The `3d` branch adds a PCA-3D map with a freehand lasso (custom Streamlit
+  component).
 
 ## Notes
 
-- `data/` and the raw dataset folder are git-ignored — a fresh clone starts in
-  placeholder mode until you run the pipeline or copy artifacts over.
-- Escape does not clear the selection (Streamlit blocks page-level key
-  events); use the Clear selection button.
-- Overview / Path / Problems tabs are dataset-wide summaries, not scoped to
-  the current filters.
+- `data/` and the raw dataset are git-ignored — a fresh clone starts in
+  placeholder mode until you run the pipeline or copy artifacts in.
+- Escape does not clear the selection (Streamlit blocks page-level key events);
+  use the **Clear selection** button.
+- Overview / Path / Problems are dataset-wide summaries, not scoped to filters.
