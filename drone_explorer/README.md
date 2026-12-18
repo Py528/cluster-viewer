@@ -1,12 +1,40 @@
-# Drone Dataset Explorer (v2)
+# Dataset Explorer (v2)
 
-Interactive explorer for the drone detection dataset: a 2D embedding map
+Interactive explorer for object-detection datasets: a 2D embedding map
 (UMAP) with lasso/box selection, cluster tools, a thumbnail gallery, attribute
 charts, embedding-graph path analysis, an in-app correction (edit) workflow and
 COCO/CSV export.
 
+The app is **schema-driven**: it works with any detection dataset, not just
+drones. The drone pipeline in this repo is the bundled example; point the app
+at any `objects.parquet` + `embeddings.npy` that follows the schema below (or
+run the pipeline on your own COCO data) and the UI adapts to whatever
+attribute columns exist.
+
 `app_v2.py` is the current UI. `app.py` is the legacy single-file version
 (port 8501) and is not maintained.
+
+## Dataset schema
+
+Required (the map contract — the pipeline writes these):
+
+| Column | Meaning |
+| --- | --- |
+| `id` | object id; row `i` of `embeddings.npy` is object `id i` |
+| `cluster` | cluster id; `-1` marks noise / outliers |
+| `x`, `y` | 2D map coordinates (UMAP projection) |
+
+Everything else is optional and auto-discovered (`v2/schema.py`):
+
+- **Label columns** (string/categorical, ≤ 30 unique values) → sidebar
+  multiselects, chart bars, overview mode columns, edit fields (known
+  vocabulary when the column matches `EDITABLE_COLS`, free text otherwise).
+- **`brightness` / `sharpness`** → range sliders; **`area_frac`** → min/max
+  area inputs (mask pixels / image pixels, 0–1).
+- **`image_file` + `context_path` / `masked_path` / bbox columns** → gallery
+  thumbnails (placeholder tiles when files are missing) and the COCO export
+  button (hidden without `image_file`).
+- **`category`** → COCO export category name (mode of the column).
 
 ## Quick start
 
