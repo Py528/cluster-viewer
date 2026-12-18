@@ -50,18 +50,6 @@ drone_explorer/
 The pipeline is deterministic (fixed seeds). The v2 UI is deliberately split so
 a change to one view can't silently break another.
 
-## Testing
-
-```zsh
-cd drone_explorer
-.venv/bin/python tests/test_v2_components.py    # unit tests + AppTest smoke
-.venv/bin/python tests/test_super_config.py     # config-merge robustness
-```
-
-A Playwright map suite (`tests/browser_regression.py`) exists for the map
-interactions; it needs playwright + system Chrome and the app running on 8502,
-so it lives outside the main requirements.
-
 ## More
 
 - Full operational docs (dataset schema, pipeline steps, config knobs, demo
@@ -73,6 +61,7 @@ so it lives outside the main requirements.
 
 ## Notes
 
+- The test suite is maintained locally and is not part of this repo.
 - `data/` and the raw dataset are git-ignored — a fresh clone starts in
   placeholder mode until you run the pipeline or copy artifacts in.
 - Escape does not clear the selection (Streamlit blocks page-level key events);
