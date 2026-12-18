@@ -93,7 +93,10 @@ Row `i` of `embeddings.npy` is object `id i`. Do **not** re-run step1 casually:
 it drops the step2–4 columns, and a full re-run can shift ids. If
 `corrections.csv` must survive a re-run, pass `--remap`: step1 backs it up
 (`corrections.csv.bak`) and remaps each correction id via the image+bbox key
-(dropping corrections that no longer match, with a printed count).
+(dropping corrections that no longer match, with a printed count). The app
+asserts the contract on load (`v2/data.validate_alignment`): row `i` == id
+`i`, one embedding row per object — it fails loudly rather than render a
+silently misaligned map.
 
 ## Configuration
 

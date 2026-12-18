@@ -87,6 +87,22 @@ def _placeholder_data() -> tuple[pd.DataFrame, np.ndarray]:
     return df, emb.astype(np.float32)
 
 
+def validate_alignment(df: pd.DataFrame, emb: np.ndarray) -> None:
+    """Fail loudly if the row-number == id contract is broken: row i of the
+    table must be object id i, and embeddings must have one row per object.
+    A silent violation corrupts the map, gallery indexing and similarity."""
+    if len(df) and "id" in df.columns:
+        ids = df["id"].to_numpy()
+        if not (ids == np.arange(len(df))).all():
+            raise ValueError(
+                "objects table is not id-sorted: row i must be object id i "
+                "(fix the table; the app will not guess a mapping)")
+    if emb.shape[0] != len(df):
+        raise ValueError(
+            f"embeddings have {emb.shape[0]} rows but the table has {len(df)}; "
+            "row i of embeddings.npy must be object id i")
+
+
 def _apply_corrections(df: pd.DataFrame) -> pd.DataFrame:
     """Overlay data/corrections.csv (id, column, value rows) onto a copy of
     df. Missing/unreadable file -> df unchanged (with an "excluded" column
@@ -127,6 +143,7 @@ def load_data() -> tuple[pd.DataFrame, np.ndarray, bool]:
         if brain and "image_file" in df.columns:
             emb_fo, reason = fo_src.load_embeddings(df, brain)
             if emb_fo is not None:
+                validate_alignment(df, emb_fo)
                 return df, emb_fo, False
             st.warning(f"FIFTYONE_BRAIN={brain!r}: {reason} — "
                        "falling back to data/embeddings.npy.")
@@ -135,6 +152,8 @@ def load_data() -> tuple[pd.DataFrame, np.ndarray, bool]:
             emb = np.load(emb_path).astype(np.float32)
         else:  # parquet without embeddings: identity fallback keeps UI functional
             emb = np.eye(len(df), dtype=np.float32)
+        validate_alignment(df, emb)
         return df, emb, False
     df, emb = _placeholder_data()
+    validate_alignment(df, emb)
     return df, emb, True

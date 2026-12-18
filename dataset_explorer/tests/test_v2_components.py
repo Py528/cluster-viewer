@@ -401,6 +401,27 @@ _s1_rm2, _s1_drop2 = s1.remap_correction_rows(
 check("remap drops corrections whose key has no new match",
       _s1_rm2 == [] and _s1_drop2 == 1, (_s1_rm2, _s1_drop2))
 
+# ---------------------------------------------------------------- alignment
+print("alignment validation:")
+_vd_df = pd.DataFrame({"id": [0, 1, 2]})
+_vd_emb = np.zeros((3, 4), dtype=np.float32)
+_data.validate_alignment(_vd_df, _vd_emb)
+check("validate_alignment accepts id-sorted table", True)
+_vd_ok = True
+try:
+    _data.validate_alignment(pd.DataFrame({"id": [1, 0]}), _vd_emb)
+    _vd_ok = False
+except ValueError:
+    pass
+check("validate_alignment rejects unsorted ids", _vd_ok)
+_vd_ok2 = True
+try:
+    _data.validate_alignment(_vd_df, np.zeros((2, 4), dtype=np.float32))
+    _vd_ok2 = False
+except ValueError:
+    pass
+check("validate_alignment rejects row-count mismatch", _vd_ok2)
+
 # ---------------------------------------------------------------- AppTest
 print("AppTest smoke:")
 from streamlit.testing.v1 import AppTest  # noqa: E402
